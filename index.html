@@ -1,0 +1,3544 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>机器人机械臂交互实验室</title>
+<style>
+  button, select, input:not([type="checkbox"],[type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  #demoCaption{top:64px !important;bottom:auto !important}
+</style>
+<style>
+  :root{
+    --bg:#edf0f3; --panel:#ffffff; --panel2:#f6f8fa; --ink:#17202a; --muted:#5c6b7a;
+    --line:#d7dee6; --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e0f2f0;
+    --warn:#b45309; --warn-soft:#fdf0dd; --danger:#b91c1c; --danger-soft:#fde8e8;
+    --ok:#15803d; --ok-soft:#e2f4e6; --shadow:0 1px 2px rgba(23,32,42,.06),0 8px 24px rgba(23,32,42,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1419; --panel:#171e26; --panel2:#1d2631; --ink:#e8eef4; --muted:#93a3b3;
+      --line:#2a3644; --accent:#2dd4bf; --accent-ink:#06231f; --accent-soft:#123b36;
+      --warn:#fbbf24; --warn-soft:#3a2c10; --danger:#f87171; --danger-soft:#3d1717;
+      --ok:#4ade80; --ok-soft:#14301d; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    font-size:15px;line-height:1.55;
+  }
+  .mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
+
+  /* ---------- hero ---------- */
+  .hero{
+    display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;
+    padding:20px 22px;margin-bottom:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .hero-text{flex:1 1 480px;min-width:0}
+  .hero h1{font-size:30px;line-height:1.25;margin:0 0 8px;font-weight:750;letter-spacing:-.01em}
+  .hero p{margin:0;color:var(--muted);font-size:15px;max-width:46em}
+  .hero p b{color:var(--ink)}
+  .hero-feats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px;color:var(--muted)}
+  .hero-feats span{display:inline-flex;align-items:center;gap:6px}
+  .hero-feats i{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+  .hero-actions{display:flex;flex-direction:column;gap:8px;flex:none}
+  .hero-actions .btn{padding:11px 22px;font-size:15px;border-radius:12px;white-space:nowrap}
+  @media (max-width:640px){
+    .wrap{padding:10px 10px 32px}
+    .hero{padding:16px 16px 14px;gap:12px}
+    .hero h1{font-size:23px}
+    .hero p{font-size:14px}
+    .hero-feats{gap:4px 12px;margin-top:10px;font-size:12.5px}
+    .hero-actions{flex-direction:row;width:100%}
+    .hero-actions .btn{flex:1;padding:11px 10px}
+    .hero-actions .btn.primary{flex:1.6}
+  }
+
+  /* ---------- top status bar (small, secondary) ---------- */
+  .topbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 2px 12px}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);
+    border-radius:999px;background:transparent;font-size:12px;color:var(--muted);white-space:nowrap;
+  }
+  .chip .dot{width:6px;height:6px}
+  .chip b{color:var(--ink);font-weight:600}
+  .chip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .chip.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+  .chip.warn .dot{background:var(--warn)}
+  .chip.danger{color:var(--danger);background:var(--danger-soft);border-color:transparent}
+  .chip.danger .dot{background:var(--danger)}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:10px;padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit;
+    display:inline-flex;align-items:center;gap:6px;justify-content:center;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:5px 10px;font-size:13px;border-radius:8px}
+
+  /* ---------- main grid ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+  @media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* ---------- stage ---------- */
+  .stage-card{overflow:hidden}
+  .stage-head{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding:10px 14px;border-bottom:1px solid var(--line);
+  }
+  .stage-head .stage-title{font-size:16px;margin:0;font-weight:650}
+  .stage-head .hint{color:var(--muted);font-size:13px}
+  .hint-touch{display:none}
+  .stage-card{scroll-margin-top:12px}
+  .stage-wrap{position:relative;aspect-ratio:8/5;background:var(--panel2)}
+  @media (max-width:640px){
+    .stage-wrap{aspect-ratio:4/3.55}
+    .hint-keys{display:none}
+    .hint-touch{display:inline}
+    .stage-actions{right:8px;top:8px}
+    .stage-actions .btn{padding:7px 11px;font-size:13px}
+  }
+  /* first-visit "drag me" hint next to the gripper */
+  .drag-hint{
+    position:absolute;left:62%;top:32%;z-index:6;pointer-events:none;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:14px;
+    padding:7px 13px;border-radius:999px;box-shadow:var(--shadow);
+    transform:translate(18px,-50%);
+    animation:dragHintPulse 1.15s ease-in-out infinite;
+  }
+  .drag-hint.flip{transform:translate(calc(-100% - 18px),-50%)}
+  .drag-hint i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;
+    animation:dragHintDot 1.15s ease-in-out infinite}
+  .drag-hint[hidden]{display:none}
+  @keyframes dragHintPulse{
+    0%,100%{opacity:1}
+    50%{opacity:.55}
+  }
+  @keyframes dragHintDot{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.7)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .drag-hint,.drag-hint i{animation:none}
+  }
+  /* demo summary card */
+  .demo-summary{
+    position:absolute;inset:0;z-index:7;display:none;place-items:center;
+    background:rgba(10,16,22,.38);padding:16px;
+  }
+  .demo-summary.show{display:grid}
+  .demo-summary-card{
+    background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow);padding:20px 22px;
+    width:min(480px,100%);max-height:100%;overflow:auto;
+  }
+  .demo-summary-card h2{font-size:20px;margin:0 0 4px}
+  .demo-summary-card .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .summary-rows{display:grid;gap:10px;margin:0 0 16px}
+  .summary-row{display:flex;gap:11px;align-items:flex-start}
+  .summary-row .mark{
+    width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;flex:none;
+    display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px;
+  }
+  .summary-row .t{font-weight:650;font-size:15px}
+  .summary-row .d{color:var(--muted);font-size:13.5px}
+  .summary-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .summary-actions .btn{flex:1;white-space:nowrap;padding:10px 14px}
+  @media (max-width:640px){
+    .demo-summary{padding:8px}
+    .demo-summary-card{padding:14px 16px}
+    .demo-summary-card h2{font-size:17px}
+    .demo-summary-card .sub{font-size:12.5px;margin-bottom:9px}
+    .summary-rows{gap:7px;margin-bottom:11px}
+    .summary-row{gap:9px}
+    .summary-row .mark{width:20px;height:20px;font-size:11px}
+    .summary-row .t{font-size:14px}
+    .summary-row .d{font-size:12.5px;line-height:1.45}
+    .summary-actions .btn{padding:8px 10px;font-size:13.5px}
+  }
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  .stage-actions{
+    position:absolute;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+  }
+  .stage-actions .btn{box-shadow:var(--shadow)}
+  .readout{
+    display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);
+  }
+  @media (max-width:640px){.readout{grid-template-columns:repeat(3,1fr)}}
+  .readout .cell{padding:9px 14px;border-right:1px solid var(--line);min-width:0}
+  .readout .cell:last-child{border-right:none}
+  @media (max-width:640px){
+    .readout .cell:nth-child(3){border-right:none}
+    .readout .cell:nth-child(-n+3){border-bottom:1px solid var(--line)}
+  }
+  .readout .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+  .readout .v{font-size:17px;font-weight:650;white-space:nowrap}
+  .readout .v small{font-size:12px;color:var(--muted);font-weight:400}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+  .toggle{
+    display:inline-flex;align-items:center;gap:7px;padding:6px 12px;min-height:36px;
+    border:1px solid var(--line);border-radius:999px;font-size:13px;cursor:pointer;user-select:none;background:var(--panel);
+  }
+  .toggle input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+  .toggle.on{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+
+  /* ---------- side panel ---------- */
+  .panel-card{overflow:hidden}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+  .tabs button{
+    appearance:none;border:none;background:transparent;color:var(--muted);font-family:inherit;
+    font-size:14px;padding:11px 2px;cursor:pointer;border-bottom:2px solid transparent;min-height:44px;
+  }
+  .tabs button[aria-selected="true"]{color:var(--accent);font-weight:650;border-bottom-color:var(--accent)}
+  .tabpane{padding:14px;display:none}
+  .tabpane.active{display:block}
+  .group-title{font-size:13px;font-weight:650;color:var(--muted);margin:14px 0 8px;letter-spacing:.03em}
+  .group-title:first-child{margin-top:0}
+  .slider-row{display:grid;grid-template-columns:64px 1fr 74px;gap:10px;align-items:center;margin:7px 0}
+  .slider-row label{font-size:13px;color:var(--muted)}
+  .slider-row output{text-align:right;font-size:13px}
+  input[type="range"]{width:100%;accent-color:var(--accent);height:36px;margin:0;cursor:pointer}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .btn-row .btn{flex:1;white-space:nowrap}
+  .xy-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .field input,.field select{
+    width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel2);
+    color:var(--ink);padding:7px 10px;font-size:14px;font-family:inherit;
+  }
+  .note{font-size:13px;color:var(--muted);margin:8px 0}
+  .note b{color:var(--ink)}
+  select{border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--ink);padding:7px 10px;font-family:inherit;font-size:14px;width:100%}
+
+  .wp-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+  .wp-list li{
+    display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel2);font-size:13px;
+  }
+  .wp-list .idx{
+    width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;
+  }
+  .wp-list .grow{flex:1;min-width:0}
+  .wp-list button{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;padding:4px 8px;min-height:36px;min-width:36px}
+  .wp-list button:hover{color:var(--danger)}
+  .empty{border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:13px}
+
+  .task-score{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}
+  .task-score .big{font-size:30px;font-weight:750;line-height:1}
+  .task-score .of{color:var(--muted)}
+  .progress{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-bottom:12px}
+  .progress i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
+  .obj-row{display:flex;gap:8px;margin:8px 0}
+  .obj-chip{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px}
+  .obj-chip.done{background:var(--ok-soft);border-color:transparent;color:var(--ok);font-weight:650}
+  .obj-chip.held{background:var(--warn-soft);border-color:transparent;color:var(--warn);font-weight:650}
+  .challenge{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .challenge:last-child{border-bottom:none}
+  .challenge .mark{
+    width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;
+    display:grid;place-items:center;font-size:13px;color:transparent;margin-top:1px;
+  }
+  .challenge.done .mark{background:var(--ok);border-color:var(--ok);color:#fff}
+  .challenge .t{font-weight:600;font-size:14px}
+  .challenge .d{color:var(--muted);font-size:13px}
+  .challenge.done .t{color:var(--ok)}
+
+  table.data{width:100%;border-collapse:collapse;font-size:13px}
+  table.data th,table.data td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+  table.data th:first-child,table.data td:first-child{text-align:left;color:var(--muted);font-weight:500}
+  table.data th{color:var(--muted);font-weight:600}
+  .torque-bar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:3px}
+  .torque-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .12s linear}
+  #chart{width:100%;height:130px;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 2px 0;flex-wrap:wrap}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+  /* ---------- learn section ---------- */
+  .learn{margin-top:14px}
+  .learn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media (max-width:960px){.learn-grid{grid-template-columns:minmax(0,1fr)}}
+  .learn .card{padding:18px;min-width:0}
+  .learn h2{font-size:16px;margin:0 0 8px}
+  .learn p{margin:0 0 8px;color:var(--muted);font-size:14px}
+  .learn p:last-child{margin-bottom:0}
+  .formula{
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.9;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto;white-space:nowrap;max-width:100%;
+  }
+  .steps{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+  .steps li{margin:5px 0}
+  .steps b{color:var(--ink)}
+  .demo-caption{
+    position:absolute;left:12px;right:12px;bottom:12px;display:none;
+    background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;
+    font-size:14px;line-height:1.45;box-shadow:var(--shadow);opacity:.95;
+  }
+  .demo-caption.show{display:block}
+  .demo-caption.big{
+    left:16px;right:16px;bottom:16px;padding:16px 20px;border-radius:16px;
+    font-size:19px;font-weight:600;line-height:1.5;
+  }
+  .demo-caption.big .bar{height:6px;margin-top:12px}
+  @media (max-width:640px){
+    .demo-caption.big{left:10px;right:10px;bottom:10px;padding:13px 15px;font-size:16.5px}
+  }
+  .demo-caption .bar{height:4px;border-radius:99px;background:rgba(140,150,160,.4);margin-top:8px;overflow:hidden}
+  .demo-caption .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .35s ease}
+  .matrix{
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;font-size:13px;line-height:2;overflow-x:auto;white-space:nowrap;
+  }
+  .matrix span{display:inline-block;min-width:62px;text-align:right}
+  @media (max-width:640px){.demo-caption{font-size:13px;left:8px;right:8px;bottom:8px}}
+  footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  .toast{
+    position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;
+    font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:640px){.formula{font-size:11px;padding:9px 10px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<style>
+  html,body{max-width:100%;overflow-x:hidden}
+  canvas,img{max-width:100%}
+  .hero-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;width:100%}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .kpi .k{font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:19px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+  .kpi .d{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .kpi.bad .v{color:var(--danger)} .kpi.good .v{color:var(--ok)}
+  .flow-bar{margin:0 0 12px}
+  #flowMsg{margin:0 0 8px;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:9px 12px;font-weight:700}
+  .flow-steps{display:flex;flex-wrap:wrap;gap:6px}
+  .flow-steps span{font-size:12.5px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--panel)}
+  .flow-steps span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .flow-steps span.done{background:var(--ok-soft);border-color:transparent;color:var(--ok);font-weight:650}
+  .opt-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;background:var(--panel);box-shadow:var(--shadow)}
+  .opt-grid{display:flex;flex-wrap:wrap;gap:10px 14px;margin:10px 0;align-items:end}
+  .opt-grid label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .opt-grid input{width:7.5em;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--ink);padding:7px 10px;font-size:14px;font-family:inherit}
+  .table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  table.strat{width:100%;min-width:680px;border-collapse:collapse;font-size:13px;margin:8px 0}
+  table.strat th,table.strat td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  table.strat th:first-child,table.strat td:first-child{text-align:left;font-weight:650}
+  table.strat th{color:var(--muted);font-weight:600}
+  table.strat tr.best td{background:var(--accent-soft)}
+  .result-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;background:var(--panel);box-shadow:var(--shadow)}
+  .result-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .stale-badge{display:none;font-size:12.5px;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:3px 10px;font-weight:650}
+  .stale-badge.show{display:inline-block}
+  .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  #reportPreview{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;max-height:320px;overflow:auto}
+  .view3d-card{margin-bottom:14px;scroll-margin-top:12px}
+  .view3d-wrap{position:relative;margin-top:8px}
+  #view3d{display:block;width:100%;height:clamp(300px,44vw,440px);touch-action:none;cursor:grab;
+    border:1px solid var(--line);border-radius:12px;
+    background:linear-gradient(180deg,#dfe9f2 0%,#eef3f7 55%,#e2e9ef 100%)}
+  @media (prefers-color-scheme: dark){
+    #view3d{background:linear-gradient(180deg,#131c26 0%,#10161e 55%,#0d1218 100%)}
+  }
+  #view3dLabels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .view3d-caption{position:absolute;left:12px;right:12px;bottom:12px;display:none;align-items:center;gap:10px;
+    background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;
+    font-size:15px;font-weight:600;line-height:1.45;box-shadow:var(--shadow);opacity:.96}
+  .view3d-caption.show{display:flex}
+  .view3d-caption span{flex:1;min-width:0}
+  .view3d-caption .btn{flex:none;padding:6px 12px;font-size:13px}
+  .view3d-toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
+  .view3d-toolbar .btn{padding:5px 12px;font-size:13px}
+  .view3d-toolbar label{display:inline-flex;align-items:center;gap:7px;min-width:0}
+  .view3d-toolbar input[type="range"]{width:110px;min-width:0;height:32px}
+  #view3dInfo{font-size:12.5px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+  @media (max-width:640px){
+    #view3d{height:clamp(300px,82vw,380px)}
+    .view3d-caption{left:8px;right:8px;bottom:8px;font-size:13.5px;padding:9px 11px}
+    .view3d-toolbar input[type="range"]{width:84px}
+  }
+  @media (max-width:640px){
+    .hero-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .hero-actions{flex-wrap:wrap}
+    .hero-actions .btn.primary{flex:1 1 100%}
+    .hero-actions .btn{flex:1 1 40%;white-space:normal}
+    .kpi .v{font-size:16.5px}
+    .opt-grid label{flex:1 1 42%}
+    .opt-grid input{width:100%}
+    .opt-grid .btn{flex:1 1 42%}
+    .result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    table.data{font-size:12px}
+    .slider-row{grid-template-columns:56px minmax(0,1fr) 64px;gap:7px}
+    .obj-row{flex-wrap:wrap}.obj-chip{flex:1 1 30%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-text">
+      <h1>上机械臂之前，先查工位行不行</h1>
+      <p>输入工件与料箱位置，网页当场<b>体检</b>够不够得着、冲不冲突，再从数千个摆位里<b>真实计算</b>三种优化策略，最后在<b>真三维场景</b>里看底座旋转、三关节抓取搬运验证，并估算<b>节拍与回本</b>。初步筛选工具，正式方案仍需现场验证。</p>
+      <div class="hero-feats" aria-label="核心功能">
+        <span><i></i>① 工位体检</span>
+        <span><i></i>② 三策略优化</span>
+        <span><i></i>③ 抓取验证</span>
+        <span><i></i>④ 节拍 / 回本报告</span>
+      </div>
+      <div class="hero-kpis" id="heroKpis" aria-live="polite">
+        <div class="kpi" id="kpiCheck"><div class="k">当前工位诊断</div><div class="v">计算中…</div><div class="d"></div></div>
+        <div class="kpi" id="kpiLayout"><div class="k">综合平衡方案</div><div class="v">—</div><div class="d"></div></div>
+        <div class="kpi" id="kpiCycle"><div class="k">预计节拍（3 件）</div><div class="v">—</div><div class="d"></div></div>
+        <div class="kpi" id="kpiPayback"><div class="k">示例参数回本</div><div class="v">—</div><div class="d"></div></div>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn primary" id="flowBtn" type="button">🎬 参赛演示（一键跑完）</button>
+      <button class="btn" id="btnDemo" type="button">▶ 仅看抓取演示</button>
+      <button class="btn" id="btnHome" type="button">回到零位</button>
+    </div>
+  </header>
+
+  <div class="topbar" role="status" aria-live="polite" aria-label="机械臂实时状态">
+    <span class="chip" id="chipReach"><span class="dot"></span><span>目标 <b>可达</b></span></span>
+    <span class="chip" id="chipSing"><span class="dot"></span><span>位形 <b>正常</b></span></span>
+    <span class="chip" id="chipColl"><span class="dot"></span><span>碰撞 <b>无</b></span></span>
+    <span class="chip" id="chipGrip"><span class="dot"></span><span>夹爪 <b>张开</b></span></span>
+  </div>
+
+  <div class="flow-bar">
+    <p id="flowMsg" role="status">一键看懂：体检 → 优化 → 抓取验证 → 节拍与回本总结</p>
+    <div class="flow-steps" id="flowSteps" aria-label="演示进度">
+      <span data-step="1">① 体检</span><span data-step="2">② 诊断</span><span data-step="3">③ 三策略优化</span><span data-step="4">④ 应用方案</span><span data-step="5">⑤ 抓取搬运</span><span data-step="6">⑥ 总结报告</span>
+    </div>
+  </div>
+  <section id="optBox" class="opt-card">
+    <b>工位体检与摆位优化</b> <span class="note">位置为距底座的水平距离（cm，左负右正）。改下面任一参数，三种策略都会重新搜索计算。</span>
+    <div class="opt-grid">
+      <label>首个工件位置 (cm)<input id="optS" type="number" value="-170"></label>
+      <label>料箱中心 (cm)<input id="optC" type="number" value="150"></label>
+      <label>工件间距 (cm)<input id="optSpacing" type="number" min="44" max="80" step="1" value="44"></label>
+      <label>抓/放停顿 (秒/次)<input id="optPause" type="number" min="0" max="3" step="0.1" value="0.5"></label>
+      <label>关节速度 (% 示例限速)<input id="optSpeed" type="number" min="20" max="200" step="5" value="100"></label>
+      <button class="btn" id="optCheck" type="button">体检此摆位</button>
+      <button class="btn primary" id="optRun" type="button">一键优化（三策略）</button>
+    </div>
+    <div id="optOut" aria-live="polite">默认数值是一个“够不着”的问题工位：点“体检此摆位”看诊断，或直接点“一键优化”。</div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <b>回本测算</b> <span class="note">（示例数值，请换成工厂实际数据；产能由上方节拍 + 每件等待时间算出）</span>
+    <div class="opt-grid">
+      <label>设备总投入 (万元)<input id="roiCost" type="number" min="0" value="20"></label>
+      <label>每人年成本 (万元)<input id="roiWage" type="number" min="0" value="8"></label>
+      <label>可替代人数 (所有班次合计)<input id="roiPeople" type="number" min="0" value="2"></label>
+      <label>年运维 (万元)<input id="roiCare" type="number" min="0" value="2"></label>
+      <label>每天运行 (小时)<input id="roiHours" type="number" min="0" max="24" value="16"></label>
+      <label>每天需搬 (件)<input id="roiNeed" type="number" min="0" value="5000"></label>
+      <label>每件上下料等待 (秒)<input id="roiWait" type="number" min="0" value="1"></label>
+      <label>开机效率 (%)<input id="roiEff" type="number" min="1" max="100" value="80"></label>
+    </div>
+    <div class="btn-row" style="max-width:560px">
+      <button class="btn primary" id="roiRun" type="button">测算回本</button>
+      <button class="btn" id="roiCopy" type="button" disabled>复制评估报告</button>
+      <button class="btn" id="roiSave" type="button" disabled>导出评估报告</button>
+    </div>
+    <div id="roiOut" aria-live="polite" style="white-space:pre-line;margin-top:8px"></div>
+  </section>
+
+  <section id="resultPanel" class="result-card" aria-label="结果面板">
+    <div class="result-head">
+      <b>结果面板</b>
+      <span class="stale-badge" id="staleBadge">参数已变更，下方结果已过期，请重新优化 / 测算</span>
+    </div>
+    <div id="resultBody"><p class="note">还没有结果。点“一键优化”后，这里会汇总优化前后对比、三种策略、产能与回本，并生成可复制 / 导出的报告。</p></div>
+    <details id="reportDetails" style="margin-top:10px">
+      <summary style="cursor:pointer;font-weight:650">评估报告预览</summary>
+      <pre id="reportPreview">（运行优化或回本测算后生成）</pre>
+    </details>
+  </section>
+
+  <section class="view3d-card" id="view3dCard"><b>真三维工厂视角（WebGL）</b>
+    <small>底座旋转 θ₀ + 三关节机械臂、传送带、料箱、障碍物、工件都在同一三维场景里，带遮挡与深度；
+    拖动旋转视角，滚轮 / 双指 / 按钮缩放。传送带在左前工位、料箱在右前工位，抓取搬运时底座自动摆动；
+    与下方二维仿真共用同一组关节角、工件与料箱数据，改摆位 / 间距 / 关节角三维随之变。</small>
+    <div class="view3d-wrap">
+      <canvas id="view3d" width="900" height="440" tabindex="0"
+        aria-label="三维机械臂场景，可拖动旋转视角，滚轮或双指缩放"></canvas>
+      <canvas id="view3dLabels" aria-hidden="true"></canvas>
+      <div class="view3d-caption" id="view3dCaption" role="status">
+        <span id="view3dCaptionText"></span>
+        <button class="btn" id="view3dSummaryBtn" type="button" style="display:none">查看总结</button>
+      </div>
+    </div>
+    <div class="view3d-toolbar">
+      <button class="btn" id="btnZoomOut3d" type="button" aria-label="缩小三维视角">－ 缩小</button>
+      <button class="btn" id="btnZoomIn3d" type="button" aria-label="放大三维视角">＋ 放大</button>
+      <button class="btn" id="btnResetCam3d" type="button">重置视角</button>
+      <label>θ₀ 底座手动偏移
+        <input type="range" id="baseOffset3d" min="-60" max="60" step="1" value="0">
+        <span class="mono" id="baseOffset3dVal">0°</span>
+      </label>
+      <span>拖动旋转 · 滚轮/双指缩放 · 双击重置</span>
+    </div>
+    <div id="view3dInfo" class="mono" aria-live="off"></div>
+  </section>
+
+  <div class="grid">
+    <!-- ================= stage ================= -->
+    <section class="card stage-card" aria-label="机械臂仿真舞台">
+      <div class="stage-head">
+        <span class="stage-title">实时仿真舞台</span>
+        <span class="hint hint-keys">拖动末端（CCD 逆解）· 方向键微调 · 按 G 开合夹爪</span>
+        <span class="hint hint-touch">手指拖动末端，机械臂自动算角度；抓取时让爪口朝下、爪心对准工件中心，再点「闭合夹爪」</span>
+      </div>
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stage" aria-label="机械臂画布，可拖动控制末端位置"></canvas>
+        <div class="drag-hint" id="dragHint" aria-hidden="true"><i></i>拖我试试</div>
+        <div class="stage-actions">
+          <button class="btn" id="btnGrip" type="button">闭合夹爪</button>
+          <button class="btn" id="btnAddWpStage" type="button">＋ 记录航点</button>
+        </div>
+        <div class="demo-caption" id="demoCaption" role="status">
+          <div id="demoCaptionText"></div>
+          <div class="bar"><i id="demoCaptionBar"></i></div>
+        </div>
+        <div class="demo-summary" id="demoSummary" role="dialog" aria-label="自动演示总结">
+          <div class="demo-summary-card">
+            <h2>演示完成：它自己算、自己绕、自己搬</h2>
+            <p class="sub">刚才这段演示里，机械臂独立完成了三件事：</p>
+            <div class="summary-rows">
+              <div class="summary-row"><span class="mark">✓</span><div>
+                <div class="t">逆运动学求解</div>
+                <div class="d" id="sumIk">只给末端目标点，CCD 迭代实时反解 θ₁ / θ₂ / θ₃ 三个关节角。</div>
+              </div></div>
+              <div class="summary-row"><span class="mark">✓</span><div>
+                <div class="t">RRT 避障规划</div>
+                <div class="d" id="sumRrt">在关节空间随机采样生长搜索树，绕开障碍物到达目标点 P。</div>
+              </div></div>
+              <div class="summary-row"><span class="mark">✓</span><div>
+                <div class="t">抓取搬运入箱</div>
+                <div class="d" id="sumCarry">三件工件依次接近、抓取、搬运、放入料箱。</div>
+              </div></div>
+            </div>
+            <div class="summary-actions">
+              <button class="btn primary" id="btnSummaryTry" type="button">自己拖一拖</button>
+              <button class="btn" id="btnSummaryReplay" type="button">再看一遍演示</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="readout mono">
+        <div class="cell"><div class="k">末端 X</div><div class="v" id="roX">–</div></div>
+        <div class="cell"><div class="k">末端 Y</div><div class="v" id="roY">–</div></div>
+        <div class="cell"><div class="k">末端姿态 φ</div><div class="v" id="roPhi">–</div></div>
+        <div class="cell"><div class="k">可操作度 w</div><div class="v" id="roW">–</div></div>
+        <div class="cell"><div class="k">基座力矩 τ₁</div><div class="v" id="roTau">–</div></div>
+        <div class="cell"><div class="k">末端速度</div><div class="v" id="roSpeed">–</div></div>
+      </div>
+      <div class="toggles">
+        <label class="toggle on"><input type="checkbox" id="tglGrid" checked>坐标网格</label>
+        <label class="toggle on"><input type="checkbox" id="tglTrail" checked>运动轨迹</label>
+        <label class="toggle"><input type="checkbox" id="tglWorkspace">工作空间</label>
+        <label class="toggle"><input type="checkbox" id="tglObstacle">障碍物（可拖动）</label>
+        <label class="toggle on"><input type="checkbox" id="tglTarget" checked>挑战目标点</label>
+        <label class="toggle"><input type="checkbox" id="tglPhi">姿态锁定 φ</label>
+        <label class="toggle"><input type="checkbox" id="tglEllipse">可操作度椭圆</label>
+      </div>
+    </section>
+
+    <!-- ================= side panel ================= -->
+    <aside class="card panel-card" aria-label="控制面板">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="control" type="button">关节控制</button>
+        <button role="tab" aria-selected="false" data-tab="traj" type="button">轨迹规划</button>
+        <button role="tab" aria-selected="false" data-tab="task" type="button">搬运任务</button>
+        <button role="tab" aria-selected="false" data-tab="data" type="button">实时数据</button>
+      </div>
+
+      <!-- control -->
+      <div class="tabpane active" id="pane-control">
+        <div class="group-title">关节角（正运动学）</div>
+        <div class="slider-row"><label for="q1">θ₁ 基座</label><input type="range" id="q1" min="-170" max="170" step="0.5"><output class="mono" id="q1v"></output></div>
+        <div class="slider-row"><label for="q2">θ₂ 肘部</label><input type="range" id="q2" min="-150" max="150" step="0.5"><output class="mono" id="q2v"></output></div>
+        <div class="slider-row"><label for="q3">θ₃ 腕部</label><input type="range" id="q3" min="-180" max="180" step="0.5"><output class="mono" id="q3v"></output></div>
+
+        <div class="group-title">连杆长度（cm）</div>
+        <div class="slider-row"><label for="L1">L₁ 大臂</label><input type="range" id="L1" min="50" max="120" step="1"><output class="mono" id="L1v"></output></div>
+        <div class="slider-row"><label for="L2">L₂ 小臂</label><input type="range" id="L2" min="40" max="110" step="1"><output class="mono" id="L2v"></output></div>
+        <div class="slider-row"><label for="L3">L₃ 腕部</label><input type="range" id="L3" min="25" max="80" step="1"><output class="mono" id="L3v"></output></div>
+
+        <div class="group-title">预设位姿</div>
+        <div class="btn-row">
+          <button class="btn" data-pose="home" type="button">零位</button>
+          <button class="btn" data-pose="reach" type="button">前伸</button>
+          <button class="btn" data-pose="fold" type="button">折叠</button>
+          <button class="btn" data-pose="up" type="button">竖直</button>
+        </div>
+
+        <div class="group-title">末端目标点（逆运动学，cm）</div>
+        <div class="xy-row">
+          <div class="field"><label for="tx">X</label><input id="tx" type="number" step="5"></div>
+          <div class="field"><label for="ty">Y</label><input id="ty" type="number" step="5"></div>
+          <button class="btn primary" id="btnGo" type="button">移动</button>
+        </div>
+        <div class="slider-row" style="margin-top:10px"><label for="phiLock">φ 锁定姿态</label><input type="range" id="phiLock" min="-120" max="120" step="1" value="0"><output class="mono" id="phiLockv">0°</output></div>
+        <p class="note">打开画布下方的「姿态锁定 φ」后，拖动时末端姿态保持不变（两连杆解析逆解），像真实机器人保持工具方向一样。抓取工件时把 φ 设为 <b>-90°</b>，爪口朝下、爪心对准工件中心再闭合夹爪。</p>
+        <div class="group-title">智能避障规划（RRT）</div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnPlanP" type="button">规划到 P 点</button>
+          <button class="btn" id="btnPlanXY" type="button">规划到输入坐标</button>
+        </div>
+        <p class="note">总臂长 <b class="mono" id="reachInfo"></b>。RRT 在三维关节空间随机采样生长搜索树，自动绕开障碍物（未打开时会自动打开），规划出的路径会画在画布上。试试把三节拉成一条直线——可操作度 w 趋近 0，即<b>奇异位形</b>。</p>
+      </div>
+
+      <!-- trajectory -->
+      <div class="tabpane" id="pane-traj">
+        <p class="note" style="margin-top:0">把机械臂拖到想要的位置，点「记录当前位姿」存为航点；连成一条轨迹后回放，对比两种插补方式的路径差异。</p>
+        <div class="btn-row">
+          <button class="btn" id="btnAddWp" type="button">＋ 记录当前位姿</button>
+          <button class="btn" id="btnClearWp" type="button">清空</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnPresetProg" type="button">载入示例示教程序（5 个航点）</button>
+        </div>
+        <ul class="wp-list" id="wpList"></ul>
+        <div class="empty" id="wpEmpty">还没有航点。先拖动机械臂，再记录至少 2 个位姿。</div>
+
+        <div class="group-title">插补方式</div>
+        <select id="interpMode" aria-label="插补方式">
+          <option value="joint">关节空间插补（各关节匀速，末端走曲线）</option>
+          <option value="cartesian">笛卡尔直线插补（末端走直线，逐帧求逆解）</option>
+        </select>
+        <div class="slider-row" style="margin-top:10px"><label for="speed">回放速度</label><input type="range" id="speed" min="0.4" max="2.4" step="0.2" value="1"><output class="mono" id="speedv">1.0×</output></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnPlay" type="button">▶ 回放轨迹</button>
+          <button class="btn" id="btnStop" type="button" disabled>■ 停止</button>
+        </div>
+        <p class="note">工业机器人示教编程就是这个流程：示教点位 → 选择插补 → 自动运行。回放时打开「运动轨迹」，能直接看到两种插补的路径差别。</p>
+      </div>
+
+      <!-- task -->
+      <div class="tabpane" id="pane-task">
+        <div class="task-score"><span class="big mono" id="scoreBig">0</span><span class="of">/ 3 件已入箱</span></div>
+        <div class="progress"><i id="scoreBar"></i></div>
+        <p class="note" style="margin-top:0">搬运计时 <b class="mono" id="taskTime">0:00</b>（抓起第一件开始计时，三件入箱停止）</p>
+        <div class="obj-row">
+          <div class="obj-chip" id="objChip0">工件 A · 待搬运</div>
+          <div class="obj-chip" id="objChip1">工件 B · 待搬运</div>
+          <div class="obj-chip" id="objChip2">工件 C · 待搬运</div>
+        </div>
+        <p class="note">操作：打开「姿态锁定 φ」并把 φ 设为 <b>-90°</b>（爪口朝下）→ 拖动末端，让两指中间的爪心对准工件中心 → <b>闭合夹爪</b>抓起 → 移到右侧料箱上方 → <b>张开夹爪</b>放下。夹爪按钮在画布右上角<span class="hint-keys">，也可以按键盘 <b>G</b></span>。注意：要在料箱口附近低放，高空松手工件会弹到箱外，不算入箱。</p>
+        <div class="btn-row">
+          <button class="btn" id="btnResetTask" type="button">重置工件</button>
+        </div>
+
+        <div class="group-title">实验挑战</div>
+        <div class="challenge" id="ch1"><span class="mark">✓</span><div><div class="t">挑战 1 · 精准到达</div><div class="d">把末端移到画布上的目标点 P（误差 ≤ 12 cm）。</div></div></div>
+        <div class="challenge" id="ch2"><span class="mark">✓</span><div><div class="t">挑战 2 · 避障到达</div><div class="d">打开「障碍物」后到达目标点 P，且到达时机械臂不与障碍物碰撞。</div></div></div>
+        <div class="challenge" id="ch3"><span class="mark">✓</span><div><div class="t">挑战 3 · 全部入箱</div><div class="d">把 3 件工件全部搬运到料箱中。</div></div></div>
+      </div>
+
+      <!-- data -->
+      <div class="tabpane" id="pane-data">
+        <table class="data mono">
+          <thead><tr><th>关节</th><th>角度 °</th><th>弧度 rad</th><th>重力力矩 N·m</th></tr></thead>
+          <tbody>
+            <tr><td>θ₁ 基座</td><td id="dQ1">–</td><td id="dR1">–</td><td><span id="dT1">–</span><div class="torque-bar"><i id="bT1"></i></div></td></tr>
+            <tr><td>θ₂ 肘部</td><td id="dQ2">–</td><td id="dR2">–</td><td><span id="dT2">–</span><div class="torque-bar"><i id="bT2"></i></div></td></tr>
+            <tr><td>θ₃ 腕部</td><td id="dQ3">–</td><td id="dR3">–</td><td><span id="dT3">–</span><div class="torque-bar"><i id="bT3"></i></div></td></tr>
+          </tbody>
+        </table>
+        <p class="note">力矩按连杆质量 3.0 / 2.2 / 1.2 kg、质心在连杆中点估算（τ = Jᵀ·F）。手臂水平伸直时基座力矩最大——这就是选电机时要算的工况。</p>
+
+        <div class="group-title">雅可比矩阵 J（cm/rad）</div>
+        <div class="matrix mono">J = [<span id="j00">–</span><span id="j01">–</span><span id="j02">–</span> ]<br>&nbsp;&nbsp;&nbsp;&nbsp;[<span id="j10">–</span><span id="j11">–</span><span id="j12">–</span> ]</div>
+        <div class="group-title">DH 参数（标准型，平面三连杆）</div>
+        <table class="data mono">
+          <thead><tr><th>关节 i</th><th>θᵢ °</th><th>dᵢ cm</th><th>aᵢ cm</th><th>αᵢ °</th></tr></thead>
+          <tbody>
+            <tr><td>1 基座</td><td id="dhT1">–</td><td>0</td><td id="dhA1">–</td><td>0</td></tr>
+            <tr><td>2 肘部</td><td id="dhT2">–</td><td>0</td><td id="dhA2">–</td><td>0</td></tr>
+            <tr><td>3 腕部</td><td id="dhT3">–</td><td>0</td><td id="dhA3">–</td><td>0</td></tr>
+          </tbody>
+        </table>
+
+        <div class="group-title">关节角实时曲线</div>
+        <canvas id="chart" aria-label="关节角随时间变化曲线"></canvas>
+        <div class="legend">
+          <span><i style="background:#0f766e"></i>θ₁</span>
+          <span><i style="background:#2563eb"></i>θ₂</span>
+          <span><i style="background:#d97706"></i>θ₃</span>
+        </div>
+
+        <div class="group-title">当前位形导出</div>
+        <div class="btn-row">
+          <button class="btn" id="btnCopy" type="button">复制位形 JSON</button>
+          <button class="btn" id="btnCsv2" type="button">导出轨迹 CSV</button>
+          <button class="btn" id="btnPng" type="button">保存舞台 PNG</button>
+        </div>
+        <p class="note">CSV 包含回放与拖动过程中记录的末端轨迹（时间、X、Y、三关节角），可导入 Excel / MATLAB / Python 继续分析。</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================= learn ================= -->
+  <div class="learn">
+    <div class="learn-grid">
+      <section class="card">
+        <h2>正运动学：关节角 → 末端位置</h2>
+        <p>三节连杆首尾相接，每节的绝对转角是前面关节角的累加。给定 θ₁θ₂θ₃，末端位置有唯一解：</p>
+        <div class="formula">
+          x = L₁cosθ₁ + L₂cos(θ₁+θ₂) + L₃cos(θ₁+θ₂+θ₃)<br>
+          y = L₁sinθ₁ + L₂sin(θ₁+θ₂) + L₃sin(θ₁+θ₂+θ₃)<br>
+          φ = θ₁ + θ₂ + θ₃
+        </div>
+        <p>在「关节控制」里拖动滑杆，观察末端坐标如何随每个关节角变化。</p>
+      </section>
+      <section class="card">
+        <h2>逆运动学：目标点 → 关节角</h2>
+        <p>反过来给定目标点，关节角往往有无穷多组解。本实验室用 <b>CCD（循环坐标下降）</b>迭代求解：</p>
+        <ol class="steps">
+          <li>从腕部关节开始，逐个向基座轮换；</li>
+          <li>每个关节转到「末端对准目标」的方向；</li>
+          <li>重复数十轮，末端误差收敛到毫米级。</li>
+        </ol>
+        <p style="margin-top:8px">拖动画布时每一帧都在跑这个迭代——所以手臂的姿态会自然地「跟随」你的手。</p>
+      </section>
+      <section class="card">
+        <h2>奇异位形与可操作度</h2>
+        <p>雅可比矩阵 J 把关节速度映射为末端速度。可操作度 <b>w = √det(J·Jᵀ)</b> 衡量手臂在当前位形下向各方向运动的灵活性：</p>
+        <div class="formula">
+          J = [ −(y−yᵢ) ]&nbsp;&nbsp;w = √det(J·Jᵀ)<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;[&nbsp;&nbsp;(x−xᵢ) ]
+        </div>
+        <p>三节拉成一条直线时 w → 0，末端沿臂方向几乎动不了，这就是奇异位形。把手臂伸直试试，顶部状态会报警。</p>
+      </section>
+      <section class="card">
+        <h2>运动规划：RRT 智能避障</h2>
+        <p>有障碍物时，「怎么走」比「到哪」更难。本实验室用 <b>RRT（快速扩展随机树）</b>在三维关节空间里规划：</p>
+        <ol class="steps">
+          <li>从当前位形出发，随机采样关节角；</li>
+          <li>把搜索树朝采样点生长一小步，碰撞的枝条剪掉；</li>
+          <li>树连通到目标位形后回溯出路径，再做捷径平滑。</li>
+        </ol>
+        <p style="margin-top:8px">在「关节控制」里点「规划到 P 点」，画布上能看到采样树和最终路径。点顶部「参赛演示」或「仅看抓取演示」，可以完整看一遍避障 + 抓取搬运全流程。</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>机器人工程 · 机械臂运动学交互实验 —— 正/逆运动学、RRT 避障规划、轨迹插补、抓取搬运与力矩估算</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var D2R = Math.PI/180, R2D = 180/Math.PI;
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+  function wrapPi(a){ return Math.atan2(Math.sin(a), Math.cos(a)); }
+  function angleDelta(a, b){ return wrapPi(a - b); } // shortest signed a-b
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------------- state ---------------- */
+  var L = [100, 90, 50];                       // link lengths, cm
+  var MASSES = [3.0, 2.2, 1.2];               // kg
+  // Wrist (theta3) gets the full +-180 deg: with the tool locked pointing
+  // down (phi=-90 deg), carrying a part from the left workpieces to the
+  // right-hand bin needs theta3 past +-150 deg on one elbow branch.
+  var LIMITS = [[-170,170],[-150,150],[-180,180]];
+  // Parallel gripper geometry (cm). Fingers are parallel plates either side
+  // of the tool axis: inner faces 22 cm from the axis when open, 18 cm when
+  // closed around a 34 cm wide workpiece (17 cm half-width, 1 cm clearance
+  // per side). The claw centre -- where a held workpiece centre sits -- is
+  // 22 cm ahead of the wrist tip along the tool direction.
+  var GRIP_OPEN_HALF = 22, GRIP_CLOSED_HALF = 18;
+  var GRIP_FINGER_LEN = 33, GRIP_CENTER_DIST = 22; // tips stop 2 cm above ground at grasp depth
+  var GRASP_PHI_TOL = 30*D2R;   // claw mouth must be within 30 deg of straight down
+  var GRASP_MAX_DIST = 18;      // claw centre to workpiece centre, cm
+  var q = [80*D2R, -15*D2R, -10*D2R];         // current joint angles (rad), tall pose fills the stage
+  var qTarget = q.slice();                    // animation target
+  var targetPt = null;                        // last drag target {x,y,reachable}
+  var gripperOpen = true, heldObj = -1;
+  var gripperHalf = GRIP_OPEN_HALF; // animated finger half-width, cm
+  var showGrid = true, showTrail = true, showWorkspace = false,
+      showObstacle = false, showTarget = true;
+  var obstacle = { x:55, y:150, r:34 };
+  var CHALLENGE_PT = { x:120, y:140 };
+  // Workpieces and bin sit closer in than the arm's full reach: with the
+  // claw locked pointing down, the wrist joint rides 50 cm above the tip,
+  // so grasp/place points must satisfy |(x, tipY+50)| <= L1+L2 = 165 cm.
+  var BIN = { x0:53, x1:123, h:44 }; // centre x=82
+  // A release only counts as "in the bin" when the workpiece centre is at
+  // most this high (just above the bin mouth). Released higher, it falls,
+  // clips the rim and bounces out — high drops never score.
+  var BIN_MAX_DROP_Y = BIN.h + 34;
+  var demoStats = { rrtNodes:0, rrtDirect:false };
+  var dragHintDone = false;
+  var objects = [];
+  var waypoints = [];                          // {x,y,q:[...]}
+  var trail = [];                              // tip positions
+  var history = [];                            // {t,x,y,q1,q2,q3} deg
+  var historyStart = performance.now();
+  var challenges = [false,false,false];
+  var playback = null;                         // {seg, t, fromQ, fromPt}
+  var motion = null;                           // scripted motion (demo / RRT path)
+  var lockPhi = false, phiTarget = 0, showEllipse = false;
+  var plannedPath = [], rrtTreePts = [];
+  var tipSpeed = 0, prevTipPos = null, prevTipTime = 0;
+  var taskStartAt = 0, taskElapsedMs = 0, taskRunning = false;
+  var frameNow = performance.now();
+  var workspacePts = null;
+
+  var layoutX = [-132,-88,-44];
+  function resetObjects(){
+    objects = [
+      { name:"A", x:layoutX[0], y:13, w:34, h:26, color:"#4a6fa5", state:"wait", vx:0, vy:0, rot:0, landX:0, landY:13, landState:"wait" },
+      { name:"B", x:layoutX[1], y:13, w:34, h:26, color:"#b0613f", state:"wait", vx:0, vy:0, rot:0, landX:0, landY:13, landState:"wait" },
+      { name:"C", x:layoutX[2], y:13, w:34, h:26, color:"#6b7f4e", state:"wait", vx:0, vy:0, rot:0, landX:0, landY:13, landState:"wait" }
+    ];
+    heldObj = -1;
+    taskRunning = false; taskElapsedMs = 0;
+    syncTaskUI();
+  }
+
+  /* ---------------- kinematics ---------------- */
+  function fk(qq){
+    var pts = [{x:0,y:0}], ang = 0, x = 0, y = 0;
+    for (var i=0;i<3;i++){
+      ang += qq[i];
+      x += L[i]*Math.cos(ang); y += L[i]*Math.sin(ang);
+      pts.push({x:x, y:y});
+    }
+    return { pts:pts, tip:pts[3], phi:ang };
+  }
+  function totalReach(){ return L[0]+L[1]+L[2]; }
+  // Claw centre: GRIP_CENTER_DIST ahead of the tip along the tool
+  // direction phi. A held workpiece centre rides exactly here, rotating
+  // with phi; grasping requires this point near the workpiece centre
+  // with the claw mouth pointing down.
+  function clawCenter(f){
+    return { x: f.tip.x + GRIP_CENTER_DIST*Math.cos(f.phi),
+             y: f.tip.y + GRIP_CENTER_DIST*Math.sin(f.phi) };
+  }
+
+  function ccdSolve(tx, ty, qStart){
+    var qq = qStart.slice();
+    for (var iter=0; iter<120; iter++){
+      var tip = fk(qq).tip;
+      if (Math.hypot(tx-tip.x, ty-tip.y) < 0.4) break;
+      for (var i=2; i>=0; i--){
+        var pts = fk(qq).pts;
+        var a1 = Math.atan2(pts[3].y-pts[i].y, pts[3].x-pts[i].x);
+        var a2 = Math.atan2(ty-pts[i].y, tx-pts[i].x);
+        qq[i] = clamp(qq[i] + wrapPi(a2 - a1), LIMITS[i][0]*D2R, LIMITS[i][1]*D2R);
+      }
+    }
+    return qq;
+  }
+  function solveIK(tx, ty, qStart){
+    var reach = totalReach() - 1;
+    var dist = Math.hypot(tx, ty);
+    var reachable = dist <= totalReach() && ty >= 0;
+    if (dist > reach){ tx *= reach/dist; ty *= reach/dist; }
+    ty = Math.max(ty, 4);
+    var qq = ccdSolve(tx, ty, qStart);
+    var tip = fk(qq).tip;
+    var err = Math.hypot(tx-tip.x, ty-tip.y);
+    if (err > 2.5){
+      // CCD stuck in a local minimum (joint limit): retry from rescue seeds,
+      // keep the accurate solution closest to the current configuration.
+      var seeds = [[90,-60,0],[90,60,-60],[150,40,-90],[30,-80,60],[120,-100,60],[60,90,-120],[-40,60,40]];
+      var best = null;
+      seeds.forEach(function(seed){
+        var cand = ccdSolve(tx, ty, seed.map(function(v){ return v*D2R; }));
+        var ct = fk(cand).tip;
+        var ce = Math.hypot(tx-ct.x, ty-ct.y);
+        var jd = 0;
+        for (var k=0;k<3;k++) jd += Math.abs(angleDelta(cand[k], qStart[k]));
+        var score = ce*10 + jd;
+        if (!best || score < best.score) best = { q:cand, err:ce, score:score };
+      });
+      if (best && best.err < err) qq = best.q;
+    }
+    return { q:qq, reachable:reachable, x:tx, y:ty };
+  }
+
+  // Analytic IK with locked end-effector orientation phi (2-link + wrist).
+  function solveIKPhi(tx, ty, phi, qCur){
+    var wx = tx - L[2]*Math.cos(phi), wy = ty - L[2]*Math.sin(phi);
+    var d = Math.hypot(wx, wy);
+    var reachable = d <= L[0]+L[1] && d >= Math.abs(L[0]-L[1]) && ty >= 0;
+    var maxD = L[0]+L[1]-1, minD = Math.abs(L[0]-L[1])+1;
+    if (d > maxD){ wx *= maxD/d; wy *= maxD/d; d = maxD; }
+    if (d < minD){ var dd = d || 1; wx *= minD/dd; wy *= minD/dd; d = minD; }
+    var cosE = clamp((d*d - L[0]*L[0] - L[1]*L[1])/(2*L[0]*L[1]), -1, 1);
+    var best = null;
+    [1,-1].forEach(function(sign){
+      var q2 = sign*Math.acos(cosE);
+      var q1 = Math.atan2(wy, wx) - Math.atan2(L[1]*Math.sin(q2), L[0] + L[1]*Math.cos(q2));
+      var cand = [q1, q2, wrapPi(phi - q1 - q2)], cost = 0, inLim = true;
+      for (var i=0;i<3;i++){
+        // Wrapped cost keeps the solver on the current elbow branch even
+        // when theta3 crosses the +-180 deg seam mid-traverse.
+        cost += Math.abs(angleDelta(cand[i], qCur[i]));
+        if (cand[i] < LIMITS[i][0]*D2R || cand[i] > LIMITS[i][1]*D2R) inLim = false;
+      }
+      cost += Math.max(0, 80 - L[0]*Math.sin(q1))*0.5;   // 优先肘部抬高，避免连杆扫过料箱
+      if (inLim && (!best || cost < best.cost)) best = { q:cand, cost:cost };
+    });
+    if (!best) return { q:qCur.slice(), reachable:false, x:tx, y:ty };
+    return { q:best.q, reachable:reachable, x:tx, y:ty };
+  }
+
+  function manipulability(qq){
+    var f = fk(qq), J = [[],[]];
+    for (var i=0;i<3;i++){
+      J[0].push(-(f.tip.y - f.pts[i].y)/100);
+      J[1].push( (f.tip.x - f.pts[i].x)/100);
+    }
+    var a=0,b=0,c=0;
+    for (var k=0;k<3;k++){ a+=J[0][k]*J[0][k]; b+=J[0][k]*J[1][k]; c+=J[1][k]*J[1][k]; }
+    return Math.sqrt(Math.max(0, a*c - b*b));
+  }
+
+  function gravityTorques(qq){
+    var f = fk(qq), tau = [0,0,0];
+    for (var j=0;j<3;j++){
+      var cx = (f.pts[j].x + f.pts[j+1].x)/2 / 100;   // m
+      for (var i=0;i<=j;i++){
+        tau[i] += -MASSES[j]*9.81*(cx - f.pts[i].x/100);
+      }
+    }
+    return tau;
+  }
+
+  function segCircleDist(p1, p2, c){
+    var dx = p2.x-p1.x, dy = p2.y-p1.y;
+    var len2 = dx*dx + dy*dy || 1;
+    var t = clamp(((c.x-p1.x)*dx + (c.y-p1.y)*dy)/len2, 0, 1);
+    return Math.hypot(c.x-(p1.x+t*dx), c.y-(p1.y+t*dy));
+  }
+  function collides(qq){
+    if (!showObstacle) return false;
+    var pts = fk(qq).pts;
+    for (var i=0;i<3;i++){
+      if (segCircleDist(pts[i], pts[i+1], obstacle) < obstacle.r + 7) return true;
+    }
+    return false;
+  }
+
+  /* ---------------- RRT motion planning ---------------- */
+  function configFree(qq){
+    if (collides(qq)) return false;
+    var pts = fk(qq).pts;
+    return pts[1].y >= -2 && pts[2].y >= -2 && pts[3].y >= 2;
+  }
+  function edgeFree(a, b){
+    var md = 0;
+    for (var i=0;i<3;i++) md = Math.max(md, Math.abs(angleDelta(b[i], a[i])));
+    var n = Math.max(2, Math.ceil(md/0.06));
+    for (var s2=0; s2<=n; s2++){
+      var qq = [0,0,0];
+      for (var k=0;k<3;k++) qq[k] = a[k] + angleDelta(b[k], a[k])*s2/n;
+      if (!configFree(qq)) return false;
+    }
+    return true;
+  }
+  function mulberry32(seed){
+    return function(){
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed>>>15, 1 | seed);
+      t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t;
+      return ((t ^ t>>>14) >>> 0) / 4294967296;
+    };
+  }
+  function jointDist(a, b){
+    return Math.hypot(angleDelta(a[0],b[0]), angleDelta(a[1],b[1]), angleDelta(a[2],b[2]));
+  }
+  function planRRT(start, goal){
+    if (edgeFree(start, goal))
+      return { path:[start.slice(), goal.slice()], nodes:2, direct:true, treeTips:[] };
+    var rand = mulberry32(20261226);
+    var lo = [], hi = [];
+    for (var i=0;i<3;i++){
+      lo.push(Math.max(LIMITS[i][0]*D2R, Math.min(start[i], goal[i]) - 1.3));
+      hi.push(Math.min(LIMITS[i][1]*D2R, Math.max(start[i], goal[i]) + 1.3));
+    }
+    var nodes = [start.slice()], parent = [-1];
+    for (var iter=0; iter<8000; iter++){
+      var sample;
+      if (rand() < 0.14) sample = goal.slice();
+      else sample = lo.map(function(v, k){ return v + rand()*(hi[k]-v); });
+      var ni = 0, nd = 1e9;
+      for (var j=0;j<nodes.length;j++){
+        var dj = jointDist(nodes[j], sample);
+        if (dj < nd){ nd = dj; ni = j; }
+      }
+      var from = nodes[ni], d = jointDist(from, sample);
+      if (d < 1e-6) continue;
+      var step = Math.min(0.35, d), next = [0,0,0];
+      for (var k2=0;k2<3;k2++) next[k2] = from[k2] + angleDelta(sample[k2], from[k2])/d*step;
+      if (!edgeFree(from, next)) continue;
+      nodes.push(next); parent.push(ni);
+      if (jointDist(next, goal) < 0.45 && edgeFree(next, goal)){
+        var path = [goal.slice()], cur = nodes.length - 1;
+        while (cur >= 0){ path.unshift(nodes[cur]); cur = parent[cur]; }
+        var smooth = [path[0]], a = 0;
+        while (a < path.length - 1){
+          var b = path.length - 1;
+          while (b > a + 1 && !edgeFree(path[a], path[b])) b--;
+          smooth.push(path[b]); a = b;
+        }
+        var treeTips = nodes.filter(function(_, idx){ return idx % 2 === 0; })
+                            .map(function(n){ return fk(n).tip; });
+        return { path:smooth, nodes:nodes.length, direct:false, treeTips:treeTips };
+      }
+    }
+    return null;
+  }
+  // Plan a collision-free joint-space path to a Cartesian target.
+  // Returns {path, nodes, direct, treeTips} or {error: "..."}.
+  function planToPoint(tx, ty, fromQ){
+    if (Math.hypot(tx, ty) > totalReach() || ty < 0)
+      return { error:"目标超出可达范围，无法规划" };
+    var seeds = [fromQ, [90,-60,0],[90,60,-60],[45,-90,45],[135,-45,-45],[60,40,-80],[120,-90,30]];
+    var goal = null;
+    for (var i=0;i<seeds.length && !goal;i++){
+      var seed = seeds[i].map(function(v, k){ return i===0 ? v : v*D2R; });
+      var sol = solveIK(tx, ty, seed);
+      var tip = fk(sol.q).tip;
+      if (Math.hypot(tip.x-tx, tip.y-ty) <= 3 && configFree(sol.q)) goal = sol.q;
+    }
+    if (!goal) return { error:"目标位形与障碍物干涉，换个目标点试试" };
+    if (!configFree(fromQ)) return { error:"当前位形已与障碍物干涉，先拖开机械臂再规划" };
+    var res = planRRT(fromQ, goal);
+    if (!res) return { error:"规划超时未找到路径，挪动障碍物后再试" };
+    return res;
+  }
+
+  /* ---------------- canvas setup ---------------- */
+  var canvas = $("stage"), ctx = canvas.getContext("2d");
+  var view = { w:0, h:0, scale:1, ox:0, oy:0 };
+  function resize(){
+    var wrap = $("stageWrap"), r = wrap.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(r.width*dpr);
+    canvas.height = Math.round(r.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    view.w = r.width; view.h = r.height;
+    // Fit the actual scene — full arm reach plus the workpiece/bin span —
+    // instead of a fixed 500x300 world, so the arm and workpieces fill the
+    // canvas (especially on phones) with no band of empty sky on top.
+    var reach = totalReach();
+    var xMin = Math.min(-175, -(reach - 40));   // workpiece A / arm swept left
+    var xMax = Math.max(BIN.x1 + 10, reach + 5); // bin right edge / arm right
+    var yTop = reach + 42;                       // full stretch + gripper fingers + label room
+    var bottomPad = 26;                          // ground hatch + x labels
+    view.scale = Math.min((r.width - 8) / (xMax - xMin),
+                          (r.height - bottomPad - 6) / yTop);
+    view.ox = r.width/2 - ((xMin + xMax)/2) * view.scale;
+    view.oy = r.height - bottomPad;
+  }
+  function toPx(p){ return { x: view.ox + p.x*view.scale, y: view.oy - p.y*view.scale }; }
+  function toWorld(px, py){ return { x:(px-view.ox)/view.scale, y:(view.oy-py)/view.scale }; }
+
+  function palette(){
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return dark ? {
+      grid:"rgba(148,170,190,.14)", gridMajor:"rgba(148,170,190,.26)",
+      axis:"rgba(148,170,190,.55)", label:"#7e93a8", ground:"#54687c",
+      link:["#5b7a99","#4d6a86","#3f5a74"], linkEdge:"#22303f",
+      joint:"#dbe6f0", jointEdge:"#22303f", accent:"#2dd4bf",
+      trail:"rgba(45,212,191,.75)", ws:"rgba(45,212,191,.20)",
+      obstacle:"rgba(248,113,113,.16)", obstacleEdge:"#f87171",
+      bin:"rgba(74,222,128,.14)", binEdge:"#4ade80",
+      target:"#fbbf24", danger:"#f87171", text:"#dbe6f0",
+      bgTop:"#1a232e", bgBottom:"#121922",
+      linkLight:["#7496b3","#6787a3","#5a7a96"],
+      plan:"#60a5fa", tree:"rgba(96,165,250,.35)",
+      axisX:"#fb923c", axisY:"#60a5fa"
+    } : {
+      grid:"rgba(71,95,120,.10)", gridMajor:"rgba(71,95,120,.20)",
+      axis:"rgba(71,95,120,.45)", label:"#7a8a9a", ground:"#8fa3b5",
+      link:["#33536e","#40637f","#4d7290"], linkEdge:"#1d3142",
+      joint:"#ffffff", jointEdge:"#1d3142", accent:"#0f766e",
+      trail:"rgba(15,118,110,.65)", ws:"rgba(15,118,110,.16)",
+      obstacle:"rgba(185,28,28,.10)", obstacleEdge:"#b91c1c",
+      bin:"rgba(21,128,61,.10)", binEdge:"#15803d",
+      target:"#b45309", danger:"#b91c1c", text:"#22303f",
+      bgTop:"#fbfcfd", bgBottom:"#e9eff4",
+      linkLight:["#4d7290","#5b84a3","#6b94b3"],
+      plan:"#2563eb", tree:"rgba(37,99,235,.30)",
+      axisX:"#c2410c", axisY:"#2563eb"
+    };
+  }
+
+  function buildWorkspace(){
+    workspacePts = [];
+    for (var a=-160;a<=160;a+=8)
+      for (var b=-150;b<=150;b+=10)
+        for (var c=-180;c<=180;c+=30){
+          var tip = fk([a*D2R,b*D2R,c*D2R]).tip;
+          if (tip.y >= 0) workspacePts.push(tip);
+        }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function draw(){
+    var P = palette(), f = fk(q), pts = f.pts.map(toPx);
+    var bg = ctx.createLinearGradient(0, 0, 0, view.h);
+    bg.addColorStop(0, P.bgTop); bg.addColorStop(1, P.bgBottom);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (showGrid){
+      // Grid extent follows the visible world rect, so labels never claim
+      // sky the fitted view does not contain.
+      var visL = Math.floor(toWorld(0, 0).x / 25) * 25;
+      var visR = Math.ceil(toWorld(view.w, 0).x / 25) * 25;
+      var visT = Math.ceil(toWorld(0, 0).y / 25) * 25;
+      ctx.lineWidth = 1;
+      for (var gx=visL; gx<=visR; gx+=25){
+        var px = view.ox + gx*view.scale;
+        ctx.strokeStyle = gx%50===0 ? P.gridMajor : P.grid;
+        ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,view.h); ctx.stroke();
+      }
+      for (var gy=0; gy<=visT; gy+=25){
+        var py = view.oy - gy*view.scale;
+        ctx.strokeStyle = gy%50===0 ? P.gridMajor : P.grid;
+        ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(view.w,py); ctx.stroke();
+      }
+      ctx.fillStyle = P.label;
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      for (var lx=-200; lx<=200; lx+=100){
+        if (lx===0) continue;
+        var lxp = view.ox + lx*view.scale;
+        if (lxp < 14 || lxp > view.w - 14) continue;
+        ctx.fillText(String(lx), lxp, view.oy + 16);
+      }
+      ctx.textAlign = "right";
+      var topLabel = Math.floor(visT / 50) * 50;
+      for (var ly=50; ly<=topLabel; ly+=50){
+        ctx.fillText(String(ly), view.ox - 6, view.oy - ly*view.scale + 4);
+      }
+      ctx.textAlign = "left";
+      if (topLabel >= 50)
+        ctx.fillText("cm", view.ox + 6, view.oy - topLabel*view.scale);
+    }
+
+    if (showWorkspace){
+      if (!workspacePts) buildWorkspace();
+      ctx.fillStyle = P.ws;
+      for (var i=0;i<workspacePts.length;i++){
+        var wp = toPx(workspacePts[i]);
+        ctx.fillRect(wp.x-1.5, wp.y-1.5, 3, 3);
+      }
+    }
+
+    // ground
+    ctx.strokeStyle = P.ground; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, view.oy); ctx.lineTo(view.w, view.oy); ctx.stroke();
+    ctx.lineWidth = 1;
+    for (var hx=6; hx<view.w; hx+=18){
+      ctx.beginPath(); ctx.moveTo(hx, view.oy); ctx.lineTo(hx-7, view.oy+8); ctx.stroke();
+    }
+
+    // bin
+    var b0 = toPx({x:BIN.x0,y:0}), b1 = toPx({x:BIN.x1,y:BIN.h});
+    ctx.fillStyle = P.bin; ctx.strokeStyle = P.binEdge; ctx.lineWidth = 1.5;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.rect(b0.x, b1.y, b1.x-b0.x, b0.y-b1.y); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = P.binEdge; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("料箱", (b0.x+b1.x)/2, b1.y - 6);
+
+    // obstacle
+    if (showObstacle){
+      var oc = toPx(obstacle);
+      ctx.fillStyle = P.obstacle; ctx.strokeStyle = P.obstacleEdge; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(oc.x, oc.y, obstacle.r*view.scale, 0, 2*Math.PI);
+      ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(oc.x, oc.y, obstacle.r*view.scale, 0, 2*Math.PI); ctx.clip();
+      ctx.strokeStyle = P.obstacleEdge; ctx.globalAlpha = .45; ctx.lineWidth = 1;
+      var rr = obstacle.r*view.scale;
+      for (var s=-rr*2; s<rr*2; s+=10){
+        ctx.beginPath(); ctx.moveTo(oc.x+s, oc.y-rr); ctx.lineTo(oc.x+s+rr, oc.y+rr); ctx.stroke();
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.obstacleEdge; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("障碍物", oc.x, oc.y + 4);
+    }
+
+    // challenge target
+    if (showTarget && !challenges[0]){
+      var tp = toPx(CHALLENGE_PT);
+      ctx.strokeStyle = P.target; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, 13, 0, 2*Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, 3, 0, 2*Math.PI);
+      ctx.fillStyle = P.target; ctx.fill();
+      ctx.font = "600 13px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("P", tp.x + 17, tp.y + 4);
+    }
+
+    // drag target marker
+    if (targetPt){
+      var dp = toPx(targetPt);
+      ctx.strokeStyle = targetPt.reachable ? P.accent : P.danger;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(dp.x-9, dp.y); ctx.lineTo(dp.x+9, dp.y);
+      ctx.moveTo(dp.x, dp.y-9); ctx.lineTo(dp.x, dp.y+9);
+      ctx.stroke();
+    }
+
+    // waypoints
+    for (var wi=0; wi<waypoints.length; wi++){
+      var wpp = toPx(waypoints[wi]);
+      ctx.fillStyle = P.accent;
+      ctx.beginPath(); ctx.arc(wpp.x, wpp.y, 5, 0, 2*Math.PI); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "700 9px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(String(wi+1), wpp.x, wpp.y + 3);
+    }
+    if (waypoints.length > 1){
+      ctx.strokeStyle = P.accent; ctx.globalAlpha = .4; ctx.lineWidth = 1.5;
+      ctx.setLineDash([5,5]); ctx.beginPath();
+      waypoints.forEach(function(w, idx){
+        var p = toPx(w);
+        if (idx===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+      });
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+
+    // RRT sampling tree + planned path
+    if (rrtTreePts.length){
+      ctx.fillStyle = P.tree;
+      rrtTreePts.forEach(function(tp2){
+        var pp2 = toPx(tp2);
+        ctx.beginPath(); ctx.arc(pp2.x, pp2.y, 2, 0, 2*Math.PI); ctx.fill();
+      });
+    }
+    if (plannedPath.length > 1){
+      ctx.strokeStyle = P.plan; ctx.lineWidth = 2.5; ctx.setLineDash([7,5]);
+      ctx.lineJoin = "round"; ctx.beginPath();
+      plannedPath.forEach(function(pp3, idx){
+        var px3 = toPx(pp3);
+        if (idx===0) ctx.moveTo(px3.x, px3.y); else ctx.lineTo(px3.x, px3.y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      var endP = toPx(plannedPath[plannedPath.length-1]);
+      ctx.beginPath(); ctx.arc(endP.x, endP.y, 7, 0, 2*Math.PI); ctx.stroke();
+    }
+
+    // trail
+    if (showTrail && trail.length > 1){
+      ctx.strokeStyle = P.trail; ctx.lineWidth = 2; ctx.lineJoin = "round";
+      ctx.beginPath();
+      var penDown = false;
+      trail.forEach(function(p){
+        if (!p){ penDown = false; return; }
+        var pp = toPx(p);
+        if (!penDown){ ctx.moveTo(pp.x,pp.y); penDown = true; }
+        else ctx.lineTo(pp.x,pp.y);
+      });
+      ctx.stroke();
+    }
+
+    // objects (with ground shadow for depth). A held workpiece rotates
+    // with the tool: its width stays across the parallel fingers.
+    objects.forEach(function(o){
+      var sh = toPx({x:o.x, y:0});
+      var rot = o.rot || 0;
+      var projHalf = (Math.abs(Math.cos(rot))*o.w + Math.abs(Math.sin(rot))*o.h)/2;
+      ctx.fillStyle = "rgba(20,30,40,.16)";
+      ctx.beginPath();
+      ctx.ellipse(sh.x, view.oy + 3, projHalf*view.scale, 4.5, 0, 0, 2*Math.PI);
+      ctx.fill();
+    });
+    objects.forEach(function(o){
+      var c = toPx(o), w = o.w*view.scale, h = o.h*view.scale;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(-(o.rot || 0)); // canvas y is flipped vs world
+      ctx.fillStyle = o.color;
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1;
+      roundRect(-w/2, -h/2, w, h, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.92)";
+      ctx.font = "700 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(o.name, 0, 4.5);
+      ctx.restore();
+    });
+
+    // manipulability (velocity) ellipse at the tip
+    if (showEllipse){
+      var J = [[],[]];
+      for (var ei=0; ei<3; ei++){
+        J[0].push(-(f.tip.y - f.pts[ei].y)/100);
+        J[1].push( (f.tip.x - f.pts[ei].x)/100);
+      }
+      var ea=0, eb=0, ec=0;
+      for (var ek=0; ek<3; ek++){ ea+=J[0][ek]*J[0][ek]; eb+=J[0][ek]*J[1][ek]; ec+=J[1][ek]*J[1][ek]; }
+      var tr = ea+ec, det = Math.max(0, ea*ec-eb*eb);
+      var disc = Math.sqrt(Math.max(0, tr*tr/4 - det));
+      var lam1 = tr/2 + disc, lam2 = Math.max(0, tr/2 - disc);
+      var angE = 0.5*Math.atan2(2*eb, ea-ec);
+      ctx.save();
+      ctx.fillStyle = P.accent; ctx.globalAlpha = .13;
+      ctx.strokeStyle = P.accent; ctx.lineWidth = 1.5; ctx.setLineDash([5,4]);
+      ctx.beginPath();
+      ctx.ellipse(pts[3].x, pts[3].y,
+        Math.max(3, Math.sqrt(lam1)*46*view.scale),
+        Math.max(2, Math.sqrt(lam2)*46*view.scale),
+        -angE, 0, 2*Math.PI);
+      ctx.fill(); ctx.globalAlpha = .8; ctx.stroke();
+      ctx.restore();
+    }
+
+    // base pedestal
+    var base = pts[0];
+    ctx.fillStyle = "rgba(20,30,40,.20)";
+    ctx.beginPath();
+    ctx.ellipse(base.x, view.oy + 4, 36, 6, 0, 0, 2*Math.PI);
+    ctx.fill();
+    ctx.fillStyle = P.link[0];
+    ctx.beginPath();
+    ctx.moveTo(base.x-26, view.oy); ctx.lineTo(base.x-13, base.y);
+    ctx.lineTo(base.x+13, base.y); ctx.lineTo(base.x+26, view.oy);
+    ctx.closePath(); ctx.fill();
+
+    // links
+    var hit = collides(q);
+    var widths = [17, 14, 11];
+    ctx.lineCap = "round";
+    for (var li=0; li<3; li++){
+      ctx.strokeStyle = hit ? P.danger : P.linkEdge;
+      ctx.lineWidth = widths[li] + 3.5;
+      ctx.beginPath(); ctx.moveTo(pts[li].x, pts[li].y); ctx.lineTo(pts[li+1].x, pts[li+1].y); ctx.stroke();
+      if (hit){
+        ctx.strokeStyle = P.danger;
+      } else {
+        var lg = ctx.createLinearGradient(pts[li].x, pts[li].y, pts[li+1].x, pts[li+1].y);
+        lg.addColorStop(0, P.linkLight[li]); lg.addColorStop(1, P.link[li]);
+        ctx.strokeStyle = lg;
+      }
+      ctx.lineWidth = widths[li];
+      ctx.beginPath(); ctx.moveTo(pts[li].x, pts[li].y); ctx.lineTo(pts[li+1].x, pts[li+1].y); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      ctx.lineWidth = Math.max(2, widths[li]-10);
+      ctx.beginPath(); ctx.moveTo(pts[li].x, pts[li].y); ctx.lineTo(pts[li+1].x, pts[li+1].y); ctx.stroke();
+    }
+
+    // gripper: a palm plate across the wrist tip plus two parallel
+    // fingers. Drawn in tool coordinates (x forward along phi, y across,
+    // units cm): finger inner faces sit at +-gripperHalf (22 cm open,
+    // 18 cm closed on the 34 cm workpiece), tips GRIP_FINGER_LEN ahead.
+    var tip = pts[3], phi = f.phi;
+    ctx.save();
+    ctx.translate(tip.x, tip.y);
+    ctx.rotate(-phi);
+    ctx.scale(view.scale, view.scale);
+    ctx.fillStyle = hit ? P.danger : P.link[2];
+    ctx.strokeStyle = hit ? P.danger : P.linkEdge;
+    ctx.lineWidth = 0.9;
+    // palm plate
+    roundRect(-4, -(gripperHalf+5), 6, 2*(gripperHalf+5), 2.5);
+    ctx.fill(); ctx.stroke();
+    // parallel fingers (4 cm thick) with inner grip pads
+    [-1,1].forEach(function(side){
+      var y0 = side > 0 ? gripperHalf : -(gripperHalf+4);
+      roundRect(0, y0, GRIP_FINGER_LEN, 4, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hit ? P.danger : P.linkEdge;
+      var padY = side > 0 ? gripperHalf : -(gripperHalf+1.2);
+      ctx.fillRect(9, padY, GRIP_FINGER_LEN-16, 1.2);
+      ctx.fillStyle = hit ? P.danger : P.link[2];
+    });
+    ctx.restore();
+    // claw-centre marker while open: the point that must align with a
+    // workpiece centre (within GRASP_MAX_DIST, mouth down) to grasp it
+    if (gripperOpen){
+      var ccPx = toPx(clawCenter(f));
+      ctx.strokeStyle = P.accent; ctx.globalAlpha = .65; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ccPx.x, ccPx.y, 6, 0, 2*Math.PI); ctx.stroke();
+      ctx.fillStyle = P.accent;
+      ctx.beginPath(); ctx.arc(ccPx.x, ccPx.y, 1.8, 0, 2*Math.PI); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // joints
+    pts.forEach(function(p, idx){
+      ctx.fillStyle = P.joint; ctx.strokeStyle = P.jointEdge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, idx===3 ? 6 : 9, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = P.jointEdge;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 2*Math.PI); ctx.fill();
+      if (idx < 3){
+        ctx.globalAlpha = .5;
+        for (var bk=0; bk<4; bk++){
+          var ba = bk*Math.PI/2 + 0.4;
+          ctx.beginPath();
+          ctx.arc(p.x + Math.cos(ba)*5.5, p.y + Math.sin(ba)*5.5, 1.4, 0, 2*Math.PI);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    });
+
+    // joint angle arcs with labels
+    var dirs = [q[0], q[0]+q[1], q[0]+q[1]+q[2]];
+    drawAngleArc(P, pts[0], 36, 0, dirs[0], "θ₁");
+    drawAngleArc(P, pts[1], 27, dirs[0], dirs[1], "θ₂");
+    drawAngleArc(P, pts[2], 23, dirs[1], dirs[2], "θ₃");
+
+    // end-effector coordinate frame (x' along tool, y' perpendicular)
+    var axLen = 32;
+    [[phi, P.axisX, "x′"], [phi + Math.PI/2, P.axisY, "y′"]].forEach(function(ax){
+      var ex = tip.x + Math.cos(ax[0])*axLen, ey = tip.y - Math.sin(ax[0])*axLen;
+      ctx.strokeStyle = ax[1]; ctx.fillStyle = ax[1]; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(ex, ey); ctx.stroke();
+      var ha = Math.atan2(ey-tip.y, ex-tip.x);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - Math.cos(ha-0.45)*8, ey - Math.sin(ha-0.45)*8);
+      ctx.lineTo(ex - Math.cos(ha+0.45)*8, ey - Math.sin(ha+0.45)*8);
+      ctx.closePath(); ctx.fill();
+      ctx.font = "600 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(ax[2], ex + Math.cos(ax[0])*11, ey - Math.sin(ax[0])*11 + 4);
+    });
+  }
+  function drawAngleArc(P, c, r, a1, a2, label){
+    if (Math.abs(a2-a1) < 0.12) return;
+    ctx.strokeStyle = P.accent; ctx.globalAlpha = .75; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, r, -a1, -a2, a2 > a1);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    var mid = (a1+a2)/2;
+    ctx.fillStyle = P.accent; ctx.font = "600 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(label, c.x + Math.cos(mid)*(r+13), c.y - Math.sin(mid)*(r+13) + 4);
+  }
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+
+  /* ---------------- readouts / UI sync ---------------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+  function setChip(id, cls, html){
+    var el = $(id);
+    el.className = "chip" + (cls ? " " + cls : "");
+    el.innerHTML = '<span class="dot"></span><span>' + html + "</span>";
+  }
+
+  function syncUI(){
+    var f = fk(q), w = manipulability(q), tau = gravityTorques(q);
+    $("roX").innerHTML = f.tip.x.toFixed(1) + ' <small>cm</small>';
+    $("roY").innerHTML = f.tip.y.toFixed(1) + ' <small>cm</small>';
+    $("roPhi").innerHTML = (wrapPi(f.phi)*R2D).toFixed(1) + ' <small>°</small>';
+    $("roW").textContent = w.toFixed(3);
+    $("roTau").innerHTML = tau[0].toFixed(1) + ' <small>N·m</small>';
+    $("roSpeed").innerHTML = tipSpeed.toFixed(0) + ' <small>cm/s</small>';
+    for (var ji=0; ji<3; ji++){
+      $("j0"+ji).textContent = (-(f.tip.y - f.pts[ji].y)).toFixed(0);
+      $("j1"+ji).textContent = ( (f.tip.x - f.pts[ji].x)).toFixed(0);
+      $("dhT"+(ji+1)).textContent = (wrapPi(q[ji])*R2D).toFixed(1);
+      $("dhA"+(ji+1)).textContent = L[ji];
+    }
+    $("taskTime").textContent = fmtTime(taskRunning ? frameNow-taskStartAt : taskElapsedMs);
+
+    for (var i=0;i<3;i++){
+      var deg = wrapPi(q[i])*R2D;
+      $("q"+(i+1)).value = deg;
+      $("q"+(i+1)+"v").textContent = deg.toFixed(1) + "°";
+      $("L"+(i+1)).value = L[i];
+      $("L"+(i+1)+"v").textContent = L[i] + " cm";
+      $("dQ"+(i+1)).textContent = deg.toFixed(1);
+      $("dR"+(i+1)).textContent = wrapPi(q[i]).toFixed(3);
+      $("dT"+(i+1)).textContent = tau[i].toFixed(1);
+      $("bT"+(i+1)).style.width = clamp(Math.abs(tau[i])/45*100, 0, 100) + "%";
+    }
+    $("reachInfo").textContent = totalReach() + " cm";
+
+    if (targetPt && !targetPt.reachable) setChip("chipReach","warn","目标 <b>超出可达范围</b>");
+    else setChip("chipReach","","目标 <b>可达</b>");
+
+    if (w < 0.02) setChip("chipSing","danger","位形 <b>接近奇异</b>");
+    else if (w < 0.05) setChip("chipSing","warn","位形 <b>灵活性低</b>");
+    else setChip("chipSing","","位形 <b>正常</b>");
+
+    if (collides(q)) setChip("chipColl","danger","碰撞 <b>与障碍物干涉</b>");
+    else setChip("chipColl","","碰撞 <b>无</b>");
+
+    setChip("chipGrip", heldObj>=0 ? "warn" : "",
+      "夹爪 <b>" + (gripperOpen ? "张开" : (heldObj>=0 ? "夹持工件 "+objects[heldObj].name : "闭合")) + "</b>");
+    $("btnGrip").textContent = gripperOpen ? "闭合夹爪" : "张开夹爪";
+
+    // challenges
+    var dP = Math.hypot(f.tip.x-CHALLENGE_PT.x, f.tip.y-CHALLENGE_PT.y);
+    if (!challenges[0] && dP <= 12){
+      challenges[0] = true; $("ch1").classList.add("done");
+      toast("挑战 1 完成：精准到达目标点 P");
+    }
+    if (!challenges[1] && showObstacle && dP <= 12 && !collides(q)){
+      challenges[1] = true; $("ch2").classList.add("done");
+      toast("挑战 2 完成：避障到达目标点 P");
+    }
+  }
+
+  function fmtTime(ms){
+    var sec = Math.floor(ms/1000);
+    return Math.floor(sec/60) + ":" + ("0" + (sec%60)).slice(-2);
+  }
+  function syncTaskUI(){
+    var done = objects.filter(function(o){ return o.state==="done"; }).length;
+    $("scoreBig").textContent = done;
+    $("scoreBar").style.width = (done/3*100) + "%";
+    objects.forEach(function(o, i){
+      var chip = $("objChip"+i);
+      chip.className = "obj-chip" + (o.state==="done" ? " done" : o.state==="held" ? " held" : "");
+      chip.textContent = "工件 " + o.name + " · " +
+        (o.state==="done" ? "已入箱 ✓" : o.state==="held" ? "夹持中" :
+         o.state==="falling" ? "下落中" : "待搬运");
+    });
+    if (done === 3 && taskRunning){
+      taskElapsedMs = frameNow - taskStartAt;
+      taskRunning = false;
+    }
+    if (done === 3 && !challenges[2]){
+      challenges[2] = true; $("ch3").classList.add("done");
+      toast("挑战 3 完成：3 件工件全部入箱");
+    }
+  }
+
+  function renderWaypoints(){
+    var list = $("wpList"); list.innerHTML = "";
+    $("wpEmpty").style.display = waypoints.length ? "none" : "block";
+    waypoints.forEach(function(wp, i){
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="idx">' + (i+1) + '</span>' +
+        '<span class="grow mono">(' + wp.x.toFixed(0) + ', ' + wp.y.toFixed(0) + ') cm · θ ' +
+        wp.q.map(function(v){ return (wrapPi(v)*R2D).toFixed(0)+"°"; }).join(" / ") + "</span>";
+      var del = document.createElement("button");
+      del.type = "button"; del.textContent = "×"; del.setAttribute("aria-label", "删除航点 " + (i+1));
+      del.addEventListener("click", function(){ waypoints.splice(i,1); renderWaypoints(); });
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------------- chart ---------------- */
+  var chart = $("chart"), cctx = chart.getContext("2d");
+  function drawChart(){
+    var r = chart.getBoundingClientRect();
+    if (r.width === 0) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (chart.width !== Math.round(r.width*dpr)){
+      chart.width = Math.round(r.width*dpr);
+      chart.height = Math.round(130*dpr);
+    }
+    cctx.setTransform(dpr,0,0,dpr,0,0);
+    var W = r.width, H = 130, dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    cctx.clearRect(0,0,W,H);
+    cctx.strokeStyle = dark ? "rgba(148,170,190,.25)" : "rgba(71,95,120,.25)";
+    cctx.lineWidth = 1;
+    [-90,0,90].forEach(function(v){
+      var y = H/2 - v/180*(H/2-8);
+      cctx.beginPath(); cctx.moveTo(0,y); cctx.lineTo(W,y); cctx.stroke();
+      cctx.fillStyle = dark ? "#7e93a8" : "#7a8a9a";
+      cctx.font = "10px ui-monospace, monospace"; cctx.textAlign = "left";
+      cctx.fillText(v+"°", 4, y-3);
+    });
+    var colors = ["#0f766e","#2563eb","#d97706"];
+    var data = history.slice(-360);
+    if (data.length < 2) return;
+    for (var k=0;k<3;k++){
+      cctx.strokeStyle = colors[k]; cctx.lineWidth = 1.8; cctx.beginPath();
+      data.forEach(function(h, i){
+        var x = i/(359)*W;
+        var y = H/2 - clamp(h["q"+(k+1)],-180,180)/180*(H/2-8);
+        if (i===0) cctx.moveTo(x,y); else cctx.lineTo(x,y);
+      });
+      cctx.stroke();
+    }
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastTip = null, frame = 0, lastLoopNow = 0;
+  // 地面约束：任何操作来源的关节角都要经过这里，关节和指尖不得低于地面
+  function keepAboveGround(qq){
+    var out = [], a = 0, y = 0;
+    for (var i=0;i<3;i++){
+      var abs = a + qq[i];
+      var ok = function(t){
+        var end = y + L[i]*Math.sin(t);
+        if (i < 2) return end >= 10;
+        return end >= 8 && y + (L[i]+33)*Math.sin(t) - 25*Math.abs(Math.cos(t)) >= 0;
+      };
+      if (!ok(abs)){
+        for (var d=1; d<=180; d++){
+          if (ok(abs + d*D2R)){ abs += d*D2R; break; }
+          if (ok(abs - d*D2R)){ abs -= d*D2R; break; }
+        }
+      }
+      out.push(wrapPi(abs - a)); a = abs; y += L[i]*Math.sin(abs);
+    }
+    return out;
+  }
+
+  function loop(now){
+    requestAnimationFrame(loop);
+    frame++;
+    frameNow = now;
+    var dtSec = lastLoopNow ? Math.min((now - lastLoopNow)/1000, 0.05) : 0.016;
+    lastLoopNow = now;
+    stepFalling(dtSec);
+
+    if (motion){
+      stepMotion(now);
+    } else if (playback){
+      stepPlayback(now);
+    } else {
+      // ease toward target configuration (shortest way across +-180 deg)
+      var maxDiff = 0;
+      for (var i=0;i<3;i++){
+        var d = angleDelta(qTarget[i], q[i]);
+        maxDiff = Math.max(maxDiff, Math.abs(d));
+        q[i] += clamp(d * 0.22, -2.5*D2R, 2.5*D2R);   // 手动操作限速
+      }
+      if (maxDiff < 0.0005) q = qTarget.slice();
+    }
+    q = q.map(wrapPi);
+    // fingers glide between open (22 cm half-width) and closed (18 cm)
+    var halfTarget = gripperOpen ? GRIP_OPEN_HALF : GRIP_CLOSED_HALF;
+    gripperHalf += (halfTarget - gripperHalf) * Math.min(1, dtSec*9);
+
+    q = keepAboveGround(q);
+    var f = fk(q);
+    if (prevTipPos && now > prevTipTime){
+      var inst = Math.hypot(f.tip.x-prevTipPos.x, f.tip.y-prevTipPos.y) / ((now-prevTipTime)/1000);
+      if (inst < 800) tipSpeed += (inst - tipSpeed) * 0.12;
+    }
+    prevTipPos = { x:f.tip.x, y:f.tip.y };
+    prevTipTime = now;
+    if (heldObj >= 0){
+      // Held workpiece centre rides at the claw centre: 22 cm ahead of
+      // the tip along phi, rotating with the tool (not pinned below tip).
+      var cc = clawCenter(f);
+      objects[heldObj].x = cc.x;
+      objects[heldObj].y = cc.y;
+      objects[heldObj].rot = wrapPi(f.phi + Math.PI/2);
+    }
+    if (!lastTip || Math.hypot(f.tip.x-lastTip.x, f.tip.y-lastTip.y) > 1.2){
+      if (lastTip && Math.hypot(f.tip.x-lastTip.x, f.tip.y-lastTip.y) > 30)
+        trail.push(null);
+      trail.push({x:f.tip.x, y:f.tip.y});
+      if (trail.length > 600) trail.shift();
+      lastTip = {x:f.tip.x, y:f.tip.y};
+      history.push({
+        t:(now-historyStart)/1000, x:f.tip.x, y:f.tip.y,
+        q1:wrapPi(q[0])*R2D, q2:wrapPi(q[1])*R2D, q3:wrapPi(q[2])*R2D
+      });
+      if (history.length > 4000) history.shift();
+    }
+    draw();
+    positionDragHint(f.tip);
+    if (frame % 3 === 0){ syncUI(); }
+    if (frame % 6 === 0 && $("pane-data").classList.contains("active")) drawChart();
+  }
+
+  /* ---------------- playback ---------------- */
+  function startPlayback(){
+    if (waypoints.length < 2){ toast("先记录至少 2 个航点"); return; }
+    stopMotion();
+    playback = { seg:0, start:frameNow, fromQ:q.slice(), fromPt:fk(q).tip };
+    $("btnPlay").disabled = true; $("btnStop").disabled = false;
+    trail = [];
+    toast("开始回放：" + ($("interpMode").value === "joint" ? "关节空间插补" : "笛卡尔直线插补"));
+  }
+  function stopPlayback(msg){
+    playback = null; qTarget = q.slice();
+    $("btnPlay").disabled = false; $("btnStop").disabled = true;
+    if (msg) toast(msg);
+  }
+  function stepPlayback(now){
+    var speed = parseFloat($("speed").value);
+    var wp = waypoints[playback.seg];
+    var dist = Math.hypot(wp.x-playback.fromPt.x, wp.y-playback.fromPt.y);
+    var dur = clamp(dist*9, 500, 2600) / speed;
+    var t = clamp((now - playback.start)/dur, 0, 1);
+    var e = t*t*(3-2*t); // smoothstep
+    if ($("interpMode").value === "joint"){
+      for (var i=0;i<3;i++) q[i] = playback.fromQ[i] + angleDelta(wp.q[i], playback.fromQ[i])*e;
+    } else {
+      var tx = playback.fromPt.x + (wp.x-playback.fromPt.x)*e;
+      var ty = playback.fromPt.y + (wp.y-playback.fromPt.y)*e;
+      var sol = lockPhi ? solveIKPhi(tx, ty, phiTarget, q) : solveIK(tx, ty, q);
+      if (t >= 1) q = sol.q.slice();
+      else for (var bi=0; bi<3; bi++) q[bi] += angleDelta(sol.q[bi], q[bi]) * 0.55;
+    }
+    if (t >= 1){
+      playback.seg++;
+      if (playback.seg >= waypoints.length){ stopPlayback("轨迹回放完成"); return; }
+      playback.start = now;
+      playback.fromQ = q.slice();
+      playback.fromPt = fk(q).tip;
+    }
+  }
+
+  /* ---------------- falling workpieces ---------------- */
+  var GRAVITY = 1500; // cm/s^2, tuned to look like a dropped part, not a float
+  function dropObject(o, landX, landY, landState){
+    o.state = "falling";
+    o.landX = landX; o.landY = landY; o.landState = landState;
+    o.bounceY = 0;
+    o.vy = 0;
+    var fallH = Math.max(o.y - landY, 1);
+    var fallT = Math.sqrt(2 * fallH / GRAVITY);
+    o.vx = fallT > 0.05 ? (landX - o.x) / fallT : 0;
+  }
+  function stepFalling(dt){
+    var landed = false;
+    objects.forEach(function(o){
+      if (o.state !== "falling") return;
+      o.rot = (o.rot || 0) * Math.max(0, 1 - dt*7); // settles flat as it falls
+      o.vy += GRAVITY * dt;
+      o.y -= o.vy * dt;
+      o.x += o.vx * dt;
+      if (o.bounceY && o.vy > 0 && o.y <= o.bounceY){
+        // Clips the bin rim: deflects up and out to the floor left of the bin.
+        o.y = o.bounceY; o.bounceY = 0;
+        o.vy = -250; o.vx = -175;
+        var peak = o.y + 250*250/(2*GRAVITY);
+        var airT = 250/GRAVITY + Math.sqrt(2*Math.max(peak - o.landY, 1)/GRAVITY);
+        o.landX = o.x + o.vx * airT;
+      }
+      if (o.vy > 0 && o.y <= o.landY){
+        o.y = o.landY; o.x = o.landX; o.vx = 0; o.vy = 0; o.rot = 0;
+        o.state = o.landState;
+        landed = true;
+        if (o.state === "done") toast("工件 " + o.name + " 入箱成功");
+      }
+    });
+    if (landed){ syncTaskUI(); syncUI(); }
+  }
+
+  /* ---------------- first-visit drag hint ---------------- */
+  function hideDragHint(){
+    dragHintDone = true;
+    $("dragHint").hidden = true;
+  }
+  function positionDragHint(tip){
+    if (dragHintDone) return;
+    var el = $("dragHint"), p = toPx(tip);
+    el.hidden = false;
+    el.classList.toggle("flip", p.x > view.w - 150);
+    el.style.left = clamp(p.x, 10, view.w - 10) + "px";
+    el.style.top = clamp(p.y, 26, view.h - 26) + "px";
+  }
+
+  /* ---------------- gripper / task ---------------- */
+  function toggleGripper(){
+    var f = fk(q);
+    if (gripperOpen){
+      gripperOpen = false;
+      // Grasp only counts with the claw mouth basically pointing down
+      // (phi within GRASP_PHI_TOL of -90 deg) AND the claw centre within
+      // GRASP_MAX_DIST of the workpiece centre -- the parallel fingers
+      // then close either side of the 34 cm workpiece.
+      var cc = clawCenter(f);
+      var mouthDown = Math.abs(angleDelta(f.phi, -Math.PI/2)) <= GRASP_PHI_TOL;
+      var best = -1, bestD = GRASP_MAX_DIST, nearestD = Infinity;
+      objects.forEach(function(o, i){
+        if (o.state === "done" || o.state === "falling") return;
+        var d = Math.hypot(o.x-cc.x, o.y-cc.y);
+        if (d < nearestD) nearestD = d;
+        if (mouthDown && d < bestD){ bestD = d; best = i; }
+      });
+      if (best >= 0){
+        heldObj = best; objects[best].state = "held";
+        if (!taskRunning && !objects.some(function(o){ return o.state==="done"; })){
+          taskRunning = true; taskStartAt = frameNow;
+        }
+        toast("已抓起工件 " + objects[best].name);
+      } else if (!mouthDown && nearestD < GRASP_MAX_DIST) {
+        toast("爪心已对准，但爪口还没朝下：把 φ 转到 -90° 附近再闭合（可打开姿态锁定）");
+      } else if (mouthDown) {
+        toast("爪口已朝下，但爪心离工件太远：让两指中间的爪心对准工件中心再闭合");
+      } else {
+        toast("抓取需要爪口朝下且爪心对准工件中心：把 φ 转到 -90° 附近（可打开姿态锁定）再闭合");
+      }
+    } else {
+      gripperOpen = true;
+      if (heldObj >= 0){
+        var o = objects[heldObj];
+        heldObj = -1;
+        var overBin = o.x >= BIN.x0 && o.x <= BIN.x1;
+        if (overBin && o.y <= BIN_MAX_DROP_Y){
+          // Low release over the bin mouth: it falls into its slot and
+          // only counts once it lands.
+          var doneCount = objects.filter(function(x){
+            return x.state==="done" || (x.state==="falling" && x.landState==="done");
+          }).length;
+          var slotX = doneCount===2 ? (BIN.x0+BIN.x1)/2
+                                     : (BIN.x0+BIN.x1)/2 + (doneCount===0 ? -17 : 17);
+          var slotY = o.h/2 + (doneCount===2 ? o.h : 0);
+          dropObject(o, slotX, slotY, "done");
+        } else if (overBin){
+          // Released from high above the bin: it drops straight, clips the
+          // rim and bounces out onto the floor — no score for a high drop.
+          dropObject(o, o.x, o.h/2, "wait");
+          o.bounceY = BIN.h + o.h/2;
+          toast("太高了：工件 " + o.name + " 弹到料箱外。降到料箱口附近再松手才算入箱");
+        } else {
+          dropObject(o, o.x, o.h/2, "wait");
+          toast("工件 " + o.name + " 已放下");
+        }
+      }
+    }
+    syncTaskUI(); syncUI();
+  }
+
+  /* ---------------- scripted motion (demo / planned path) ---------------- */
+  function setToggleUI(id, on){
+    var el = $(id);
+    el.checked = on;
+    el.closest(".toggle").classList.toggle("on", on);
+  }
+  function setPhiLock(on, phiDeg){
+    lockPhi = on;
+    if (phiDeg !== undefined){
+      phiTarget = phiDeg*D2R;
+      $("phiLock").value = phiDeg;
+      $("phiLockv").textContent = phiDeg + "°";
+    }
+    setToggleUI("tglPhi", on);
+  }
+  function setCaption(text, frac){
+    $("demoCaptionText").textContent = text;
+    $("demoCaptionBar").style.width = Math.round(frac*100) + "%";
+    $("demoCaption").classList.add("show");
+  }
+  function hideCaption(){ $("demoCaption").classList.remove("show", "big"); }
+  function hideSummary(){ $("demoSummary").classList.remove("show"); }
+  function showSummary(){
+    var done = objects.filter(function(o){ return o.state==="done"; }).length;
+    var tip = fk(q).tip;
+    $("sumIk").textContent = "只给末端目标点，CCD 迭代实时反解 θ₁ / θ₂ / θ₃；演示结束时末端停在 (" +
+      tip.x.toFixed(0) + ", " + tip.y.toFixed(0) + ") cm。";
+    $("sumRrt").textContent = demoStats.rrtDirect
+      ? "关节空间搜索确认直线路径无碰撞，绕开障碍物到达目标点 P。"
+      : "在三维关节空间采样 " + demoStats.rrtNodes + " 个节点生长搜索树，绕开障碍物到达目标点 P。";
+    $("sumCarry").textContent = done + " / 3 件工件依次爪口朝下垂直抓取、搬运、低放到料箱口入箱" +
+      (taskElapsedMs ? "，搬运计时 " + fmtTime(taskElapsedMs) + "。" : "。");
+    $("demoSummary").classList.add("show");
+  }
+
+  function startMotion(steps, opts){
+    if (playback) stopPlayback();
+    hideSummary();
+    if (opts && opts.demo) $("demoCaption").classList.add("big");
+    motion = {
+      steps:steps, idx:0, start:frameNow,
+      fromQ:q.slice(), fromPt:fk(q).tip, dur:0,
+      path:null, pathCum:null, pathTotal:0, jointTo:null,
+      isDemo:!!(opts && opts.demo), onDone:opts && opts.onDone
+    };
+    setupMotionStep();
+  }
+  function setupMotionStep(){
+    if (!motion) return;
+    if (motion.idx >= motion.steps.length){ finishMotion(); return; }
+    var step = motion.steps[motion.idx];
+    motion.start = frameNow;
+    motion.lastT = motion.start;
+    motion.fromQ = q.slice();
+    motion.fromPt = fk(q).tip;
+    motion.path = null; motion.jointTo = null;
+    if (step.label) setCaption(step.label, motion.idx / motion.steps.length);
+
+    if (step.type === "wait"){
+      motion.dur = step.ms || 600;
+    } else if (step.type === "fn"){
+      if (step.fn) step.fn();
+      motion.dur = step.ms || 350;
+    } else if (step.type === "grip"){
+      if (gripperOpen !== step.open) toggleGripper();
+      motion.dur = step.ms || 550;
+    } else if (step.type === "joint"){
+      motion.jointTo = step.q.map(function(v){ return v*D2R; });
+      motion.dur = step.dur || clamp(jointDist(motion.fromQ, motion.jointTo)*900, 600, 2000);
+    } else if (step.type === "cart"){
+      var dist = Math.hypot(step.x-motion.fromPt.x, step.y-motion.fromPt.y);
+      motion.dur = step.dur || clamp(dist*5.5, 450, 1700);
+    } else if (step.type === "rrt"){
+      var res = planToPoint(step.x, step.y, q);
+      if (res.error){
+        toast(res.error);
+        motion.idx++;
+        setupMotionStep();
+        return;
+      }
+      plannedPath = res.path.map(function(qq){ return fk(qq).tip; });
+      rrtTreePts = res.treeTips || [];
+      demoStats.rrtNodes = res.nodes;
+      demoStats.rrtDirect = !!res.direct;
+      if (step.label && !res.direct)
+        setCaption(step.label + "（采样 " + res.nodes + " 个节点，路径 " + res.path.length + " 个位形点）",
+                   motion.idx / motion.steps.length);
+      step = { type:"path", path:res.path };
+      motion.steps[motion.idx] = step;
+      setupPathStep(step);
+    } else if (step.type === "path"){
+      setupPathStep(step);
+    }
+  }
+  function setupPathStep(step){
+    motion.path = step.path;
+    motion.pathCum = [0];
+    var total = 0;
+    for (var i=1;i<step.path.length;i++){
+      total += jointDist(step.path[i-1], step.path[i]);
+      motion.pathCum.push(total);
+    }
+    motion.pathTotal = total;
+    motion.dur = clamp(total*1150, 1000, 5200);
+  }
+  function stepMotion(now){
+    var step = motion.steps[motion.idx];
+    var frameDt = now - (motion.lastT || now);
+    if (!step){ finishMotion(); return; }
+    var elapsed = now - motion.start;
+    var t = clamp(elapsed / motion.dur, 0, 1);
+    var e = t*t*(3-2*t);
+    var i;
+    if (step.type === "joint" && motion.jointTo){
+      for (i=0;i<3;i++) q[i] = motion.fromQ[i] + angleDelta(motion.jointTo[i], motion.fromQ[i])*e;
+    } else if (step.type === "cart"){
+      var tx = motion.fromPt.x + (step.x-motion.fromPt.x)*e;
+      var ty = motion.fromPt.y + (step.y-motion.fromPt.y)*e;
+      targetPt = { x:tx, y:ty, reachable:true };
+      // Locked orientation (demo grasp phase: phi=-90 deg, claw down)
+      // uses the analytic solver so phi holds through approach, vertical
+      // descent, lift and traverse; otherwise CCD free orientation.
+      var sol = lockPhi ? solveIKPhi(tx, ty, phiTarget, q) : solveIK(tx, ty, q);
+      if (t >= 1){
+        q = sol.q.slice(); // land exactly on the target (grasp points depend on it)
+      } else {
+        var dt = now - (motion.lastT || now);
+        var alpha = clamp(1 - Math.exp(-dt/35), 0.25, 1);
+        for (i=0;i<3;i++) q[i] += angleDelta(sol.q[i], q[i]) * alpha;
+      }
+    } else if (step.type === "path" && motion.path){
+      var target = e * motion.pathTotal, seg = 1;
+      while (seg < motion.pathCum.length-1 && motion.pathCum[seg] < target) seg++;
+      var segLen = motion.pathCum[seg] - motion.pathCum[seg-1] || 1;
+      var f2 = clamp((target - motion.pathCum[seg-1]) / segLen, 0, 1);
+      for (i=0;i<3;i++)
+        q[i] = motion.path[seg-1][i] + angleDelta(motion.path[seg][i], motion.path[seg-1][i])*f2;
+    }
+    motion.lastT = now;
+    if (t >= 1){
+      motion.idx++;
+      setupMotionStep();
+    }
+  }
+  function finishMotion(){
+    var done = motion && motion.onDone;
+    var wasDemo = motion && motion.isDemo;
+    motion = null;
+    qTarget = q.slice();
+    hideCaption();
+    if (wasDemo) $("btnDemo").textContent = "▶ 仅看抓取演示";
+    if (done) done();
+  }
+  function stopMotion(msg){
+    if (!motion) return;
+    var wasDemo = motion.isDemo;
+    motion = null;
+    qTarget = q.slice();
+    hideCaption();
+    if (wasDemo){
+      $("btnDemo").textContent = "▶ 仅看抓取演示";
+      setPhiLock(false); // demo's phi=-90 deg grasp lock ends with the demo
+    }
+    if (msg) toast(msg);
+  }
+
+  function planAndGo(tx, ty){
+    stopMotion();
+    if (!showObstacle){
+      showObstacle = true;
+      setToggleUI("tglObstacle", true);
+    }
+    var res = planToPoint(tx, ty, q);
+    if (res.error){ toast(res.error); return; }
+    plannedPath = res.path.map(function(qq){ return fk(qq).tip; });
+    rrtTreePts = res.treeTips || [];
+    var label = res.direct
+      ? "关节直线路径无碰撞，直接到达目标点（无需绕行）"
+      : "RRT 避障规划完成：采样 " + res.nodes + " 个节点，路径 " + res.path.length + " 个位形点，正在执行";
+    startMotion([{ type:"path", path:res.path, label:label }], {
+      onDone:function(){ toast("已到达目标点"); }
+    });
+  }
+
+  /* ---------------- 工位体检与摆位优化（真实参数化计算） ----------------
+     模型口径（与抓取动画同一套高度）：
+     - 爪口朝下 φ=-90°；抓取点末端高 35cm（爪心对准工件中心 y=13cm）；
+     - 工件上方接近/抬升末端高 72cm，料箱上方横移/撤离末端高 86cm
+       （持件底部约 51cm，高于 44cm 箱口），放件末端高 78/78/84cm；
+     - 每段运动时间由关节角差 + 示例限速/加速度（梯形速度曲线）算出，
+       抓、放各加一次停顿；3 件批次含起始接近与末件撤离；
+     - 可行性：抓放位姿逆解可达、连杆不贴地、工件/料箱与底座及彼此
+       保持净距（底座半宽 26cm、工件半宽 17cm、料箱半宽 35cm）。
+     改工件间距、停顿、关节速度或连杆长度，结果都会重新计算。 */
+  var VMAX = [90,120,180], ACC = 360;          // 示例关节限速 °/s、加速度 °/s²
+  var layoutSpacing = 44;
+  var lastRun = null, lastRoi = null, lastCheck = null, demoLog = null, flowId = 0;
+  var report = "", reportStale = false;
+
+  function optParams(){
+    var spacing = parseFloat($("optSpacing").value);
+    var pause = parseFloat($("optPause").value);
+    var speed = parseFloat($("optSpeed").value);
+    if (!(spacing > 0) || !(pause >= 0 && pause <= 10) || !(speed >= 20 && speed <= 200)) return null;
+    return { spacing:spacing, pause:pause, speed:speed };
+  }
+  function moveTime(a, b, speedPct){
+    var k = (speedPct || 100)/100;
+    return Math.max.apply(null, VMAX.map(function(v0,i){
+      var v = v0*k, acc = ACC*k*k;
+      var d = Math.abs(angleDelta(b[i], a[i]))*R2D;
+      return d < v*v/acc ? 2*Math.sqrt(d/acc) : d/v + v/acc;
+    }));
+  }
+  // 一次 3 件搬运的全部末端途经点（与演示动画一致）
+  function cyclePoints(s, c, spacing){
+    var pts = [];
+    for (var i=0;i<3;i++){
+      var x = s + i*spacing;
+      pts.push([x,72],[x,35],[x,72],[c,86],[c, i===2 ? 84 : 78],[c,86]);
+    }
+    return pts;
+  }
+  function evalLayout(s, c, params){
+    params = params || optParams() || { spacing:44, pause:0.5, speed:100 };
+    var bad = [], time = 0;
+    function addBad(t){ if (bad.indexOf(t) < 0) bad.push(t); }
+    if (params.spacing < 44) addBad("工件间距小于 44cm，夹爪手指会碰到相邻工件");
+    var ready = solveIKPhi(0, 86, -Math.PI/2, [90*D2R, 60*D2R, 120*D2R]);
+    var cur = ready.q;
+    var pts = cyclePoints(s, c, params.spacing);
+    pts.forEach(function(p, idx){
+      var piece = "ABC"[Math.floor(idx/6)];
+      var what = (idx % 6) < 3 ? "工件"+piece+"够不着" : "料箱够不着";
+      var r = solveIKPhi(p[0], p[1], -Math.PI/2, cur), pp = fk(r.q).pts;
+      if (!r.reachable || pp[1].y < 5 || pp[2].y < 5) addBad(what);
+      time += moveTime(cur, r.q, params.speed); cur = r.q;
+      if (idx % 6 === 1 || idx % 6 === 4) time += params.pause;   // 抓 / 放停顿
+    });
+    for (var i=0;i<3;i++){
+      var x = s + i*params.spacing;
+      if (Math.abs(c-x) < 60) addBad("料箱与工件"+"ABC"[i]+"太近");
+      if (Math.abs(x) < 43) addBad("工件"+"ABC"[i]+"与底座干涉");
+    }
+    if (Math.abs(c) < 78) addBad("料箱与底座干涉");
+    return { s:s, c:c, spacing:params.spacing, bad:bad, time:time,
+             perPiece:time/3, perMin:180/time };
+  }
+  function describe(r){
+    return r.bad.length ? "✗ 不可行：" + r.bad.join("、")
+      : "✓ 可行，搬 3 件约 " + r.time.toFixed(1) + " 秒（单件 " + r.perPiece.toFixed(2) +
+        " 秒，约 " + r.perMin.toFixed(1) + " 件/分钟）";
+  }
+  function applyLayout(r){
+    stopMotion(); if (playback) stopPlayback();
+    layoutSpacing = r.spacing || layoutSpacing;
+    if (typeof previewDirty !== 'undefined') previewDirty = false;
+    layoutX = [r.s, r.s+layoutSpacing, r.s+2*layoutSpacing];
+    BIN.x0 = r.c-35; BIN.x1 = r.c+35;
+    gripperOpen = true; resetObjects(); trail = []; workspacePts = null; resize();
+    $("optS").value = r.s; $("optC").value = r.c; $("optSpacing").value = layoutSpacing;
+  }
+  function readLayoutInputs(){
+    var s = parseFloat($("optS").value), c = parseFloat($("optC").value), params = optParams();
+    if (isNaN(s) || isNaN(c) || !params) return null;
+    return { s:s, c:c, params:params };
+  }
+  function inputLayout(){
+    var inp = readLayoutInputs();
+    if (!inp){ toast("请检查位置、间距、停顿与速度数值"); return null; }
+    return evalLayout(inp.s, inp.c, inp.params);
+  }
+  // 安全指标分三项，避免“最小余量”被单一瓶颈压成同一个数：
+  // reachMargin 可达余量 / clearMargin 底座与箱-件净距 / w 最小可操作度
+  function metrics(r, params){
+    params = params || optParams() || { spacing:44, pause:0.5, speed:100 };
+    var reach = L[0]+L[1], inner = Math.abs(L[0]-L[1]);
+    var reachMargin = 999, clearMargin = 999, w = 9, deg = 0;
+    var cur = solveIKPhi(0, 86, -Math.PI/2, [90*D2R,60*D2R,120*D2R]).q;
+    for (var i=0;i<3;i++){
+      var x = r.s + i*params.spacing;
+      clearMargin = Math.min(clearMargin, Math.abs(x)-43, Math.abs(r.c-x)-60, Math.abs(r.c)-78);
+    }
+    cyclePoints(r.s, r.c, params.spacing).forEach(function(p){
+      var k = solveIKPhi(p[0], p[1], -Math.PI/2, cur).q;
+      for (var j=0;j<3;j++) deg += Math.abs(angleDelta(k[j],cur[j]))*R2D;
+      cur = k; w = Math.min(w, manipulability(k));
+      var wristD = Math.hypot(p[0], p[1]+L[2]);
+      reachMargin = Math.min(reachMargin, reach-wristD, wristD-inner);
+    });
+    r.reachMargin = reachMargin; r.clearMargin = clearMargin;
+    r.margin = Math.min(reachMargin, clearMargin);
+    r.w = w; r.deg = deg; return r;
+  }
+  // 在摆位网格上真实搜索：首件 -140..44、料箱 -140..140，步长 4cm
+  function computeOptimization(before, params){
+    var all = [], searched = 0;
+    for (var x=-140; x<=44; x+=4) for (var c=-140; c<=140; c+=4){
+      searched++;
+      var r = evalLayout(x, c, params);
+      if (!r.bad.length) all.push(metrics(r, params));
+    }
+    if (!all.length) return { before:before, picks:[], count:0, searched:searched, params:params };
+    function range(k){ var v = all.map(function(r){ return r[k]; });
+      return [Math.min.apply(null,v), Math.max.apply(null,v)]; }
+    var T = range("time"), RM = range("reachMargin"), CM = range("clearMargin"), W = range("w");
+    function n(v,g){ return g[1]>g[0] ? (v-g[0])/(g[1]-g[0]) : 1; }
+    all.forEach(function(r){
+      r.eff = 100*(1-n(r.time,T));
+      r.safe = 100*(0.4*n(r.reachMargin,RM) + 0.3*n(r.clearMargin,CM) + 0.3*n(r.w,W));
+      r.all = 0.5*r.eff + 0.5*r.safe;
+    });
+    var picks = [["效率优先","eff","节拍最短"],["安全优先","safe","余量与灵活性最好"],
+                 ["综合平衡","all","效率与安全各占一半"]].map(function(k){
+      var best = all.reduce(function(a,b){ return b[k[1]]>a[k[1]] ? b : a; });
+      return { name:k[0], key:k[1], desc:k[2], r:best };
+    });
+    if (!before.bad.length) metrics(before, params);
+    return { before:before, picks:picks, count:all.length, searched:searched, params:params };
+  }
+  function pctChange(before, after){ return before ? (after-before)/before*100 : 0; }
+  function fmtPct(v){ return (v>0?"+":"") + v.toFixed(1) + "%"; }
+
+  function optimize(){
+    var inp = readLayoutInputs();
+    if (!inp){ toast("请检查位置、间距、停顿与速度数值"); return null; }
+    var before = evalLayout(inp.s, inp.c, inp.params);
+    var run = computeOptimization(before, inp.params);
+    lastRun = run; lastCheck = before;
+    var out = $("optOut"); out.innerHTML = "";
+    var head = document.createElement("div");
+    head.textContent = "原摆位（首件 " + before.s + " / 料箱 " + before.c + "）" + describe(before);
+    out.appendChild(head);
+    if (!run.count){
+      var none = document.createElement("div");
+      none.textContent = "在当前臂长（L=" + L.join("/") + "cm）、工件间距 " + inp.params.spacing +
+        "cm 下，搜索 " + run.searched + " 个摆位没有一个可行。试试减小工件间距（最低 44cm）或加长连杆。";
+      out.appendChild(none);
+      updateResultPanel(); buildReport();
+      return run;
+    }
+    function bar(label, val, max, text){
+      var d = document.createElement("div");
+      d.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px";
+      d.innerHTML = '<span style="width:5.5em"></span><span style="flex:1;min-width:0"><i style="display:block;height:9px;border-radius:5px;background:var(--accent)"></i></span><span style="width:6.5em;text-align:right"></span>';
+      d.children[0].textContent = label; d.children[2].textContent = text;
+      d.querySelector("i").style.width = (max ? Math.max(0,val)/max*100 : 0) + "%";
+      out.appendChild(d);
+    }
+    function head2(t){ var h = document.createElement("div");
+      h.style.cssText = "margin-top:10px;font-weight:700"; h.textContent = t; out.appendChild(h); }
+    var rows = [{ name:"优化前", r:before }].concat(run.picks);
+    [["预计节拍（3 件，越短越好）","time"," s"],["可达余量（越大越好）","reachMargin"," cm"]].forEach(function(g){
+      head2(g[0]);
+      var max = Math.max.apply(null, rows.map(function(o){ return o.r.bad.length ? 0 : o.r[g[1]]; }));
+      rows.forEach(function(o){ var ok = !o.r.bad.length;
+        bar(o.name, ok ? o.r[g[1]] : 0, max, ok ? o.r[g[1]].toFixed(1)+g[2] : "不可行"); });
+    });
+    // 策略对比表
+    var wrap = document.createElement("div"); wrap.className = "table-wrap";
+    var tbl = document.createElement("table"); tbl.className = "strat mono";
+    tbl.innerHTML = "<thead><tr><th>策略</th><th>首件/料箱 (cm)</th><th>节拍 (s/3件)</th><th>件/分钟</th>" +
+      "<th>可达余量 (cm)</th><th>净距余量 (cm)</th><th>可操作度 w</th><th>综合分</th><th></th></tr></thead>";
+    var tb = document.createElement("tbody");
+    run.picks.forEach(function(o){
+      var tr = document.createElement("tr");
+      if (o.key === "all") tr.className = "best";
+      tr.innerHTML = "<td></td><td>" + o.r.s + " / " + o.r.c + "</td><td>" + o.r.time.toFixed(1) +
+        "</td><td>" + o.r.perMin.toFixed(1) + "</td><td>" + o.r.reachMargin.toFixed(1) +
+        "</td><td>" + o.r.clearMargin.toFixed(1) + "</td><td>" + o.r.w.toFixed(2) +
+        "</td><td>" + o.r.all.toFixed(0) + "</td><td></td>";
+      tr.children[0].textContent = o.name;
+      var b = document.createElement("button"); b.className = "btn small"; b.type = "button";
+      b.textContent = "应用";
+      b.addEventListener("click", function(){
+        applyLayout(o.r); toast("已应用" + o.name + "方案");
+        $("stageWrap").scrollIntoView({ behavior:"smooth", block:"center" });
+      });
+      tr.children[8].appendChild(b);
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb); wrap.appendChild(tbl); out.appendChild(wrap);
+    var bal = run.picks[2].r;
+    var cmp = document.createElement("div"); cmp.style.marginTop = "8px";
+    if (before.bad.length){
+      cmp.textContent = "优化前后对比：原摆位不可行（" + before.bad.join("、") +
+        "）→ 综合平衡方案可行，节拍 " + bal.time.toFixed(1) + " s/3件（" + bal.perMin.toFixed(1) +
+        " 件/分钟）。原摆位无节拍可比，不编造提升百分比。";
+    } else {
+      cmp.textContent = "优化前后对比：节拍 " + before.time.toFixed(1) + " → " + bal.time.toFixed(1) +
+        " s（" + fmtPct(pctChange(before.time, bal.time)) + "），产量 " + before.perMin.toFixed(1) +
+        " → " + bal.perMin.toFixed(1) + " 件/分钟（" + fmtPct(pctChange(before.perMin, bal.perMin)) + "）。";
+    }
+    out.appendChild(cmp);
+    var same = run.picks[0].r === run.picks[2].r || run.picks[1].r === run.picks[2].r;
+    var note = document.createElement("small"); note.style.display = "block"; note.style.marginTop = "6px";
+    note.textContent = "从搜索的 " + run.searched + " 个摆位中筛出 " + run.count +
+      " 个可行摆位（步长 4cm；间距 " + inp.params.spacing + "cm、抓/放停顿 " + inp.params.pause +
+      "s、关节速度 " + inp.params.speed + "%、臂长 L=" + L.join("/") + "cm）。" +
+      "效率分按节拍归一，安全分=可达余量40%+净距余量30%+可操作度30%，综合=效率50%+安全50%（均为可行集内相对分）。" +
+      (same ? "本次有策略选到同一摆位，说明该摆位在两个目标下同时最优。" : "") +
+      "二维初步筛选，未做运动全程碰撞检测，节拍不含控制器延迟。";
+    out.appendChild(note);
+    clearStale(); updateResultPanel(); buildReport(); updateHeroKpis(run);
+    return run;
+  }
+  $("optRun").addEventListener("click", optimize);
+  $("optCheck").addEventListener("click", function(){
+    var r = inputLayout(); if (!r) return;
+    lastCheck = r; applyLayout(r);
+    $("optOut").textContent = "体检结果（首件 " + r.s + " / 料箱 " + r.c + "，间距 " + r.spacing + "cm）：" + describe(r);
+    updateResultPanel(); buildReport();
+  });
+
+  /* ---------------- 回本测算（与节拍同一套数字） ---------------- */
+  function readRoiInputs(){
+    var v = {}, bad = false;
+    ["Cost","Wage","People","Care","Hours","Need","Wait","Eff"].forEach(function(k){
+      v[k] = parseFloat($("roi"+k).value); if (!(v[k] >= 0)) bad = true;
+    });
+    if (bad || v.Hours > 24 || !(v.Eff > 0 && v.Eff <= 100)) return null;
+    return v;
+  }
+  function paybackMonths(cost, save){ return save > 0 ? cost/save*12 : null; }
+  function fmtPayback(cost, save){
+    var m = paybackMonths(cost, save);
+    return m === null ? "无法回本（年净节省 ≤ 0）" : m.toFixed(1) + " 个月";
+  }
+  function computeRoi(layout, v){
+    var cycle = layout.perPiece + v.Wait;                 // 有效单件时间 = 节拍/件 + 等待
+    var cap = Math.floor(v.Hours*3600*(v.Eff/100)/cycle);
+    var save = v.People*v.Wage - v.Care;
+    var enough = cap >= v.Need;
+    return { layout:layout, v:v, cycle:cycle, cap:cap, save:save, enough:enough,
+             shortfall:Math.max(0, v.Need-cap),
+             marginPct: v.Need ? (cap-v.Need)/v.Need*100 : 0,
+             payback: enough ? paybackMonths(v.Cost, save) : null };
+  }
+  function roiLines(roi){
+    var v = roi.v, lines = [
+      "单件时间：节拍 " + roi.layout.perPiece.toFixed(2) + " 秒 + 上下料等待 " + v.Wait +
+        " 秒 = " + roi.cycle.toFixed(2) + " 秒/件",
+      "产能：约 " + roi.cap + " 件/天（每天 " + v.Hours + " 小时 × 开机效率 " + v.Eff + "%），" +
+        (roi.enough ? "满足需求 " + v.Need + " 件/天" +
+          (v.Need ? "，余量 " + fmtPct(roi.marginPct) : "")
+                    : "不满足需求 " + v.Need + " 件/天，还差 " + roi.shortfall + " 件"),
+      "每年净节省：" + v.People + " 人 × " + v.Wage + " 万 − 运维 " + v.Care + " 万 = " +
+        roi.save.toFixed(1) + " 万元",
+      "回本周期：" + (roi.enough ? fmtPayback(v.Cost, roi.save) +
+          "（投入 " + v.Cost + " 万 ÷ 年净节省 " + roi.save.toFixed(1) + " 万 × 12）"
+                                : "产能不足，暂不计算（先解决产能再谈回本）"),
+      "敏感性 · 投入超支 30%（" + (v.Cost*1.3).toFixed(1) + " 万）：" +
+        (roi.enough ? fmtPayback(v.Cost*1.3, roi.save) : "—"),
+      "敏感性 · 少替代 1 人：" + (!roi.enough ? "—" :
+        v.People >= 1 ? fmtPayback(v.Cost, roi.save - v.Wage) : "不适用（当前替代人数为 0）")
+    ];
+    return lines;
+  }
+  $("roiRun").addEventListener("click", function(){
+    var v = readRoiInputs();
+    if (!v){ $("roiOut").textContent = "请填写有效数值（每天最多 24 小时，效率 1–100%）。"; return; }
+    var r = inputLayout(); if (!r) return;
+    if (r.bad.length){
+      $("roiOut").textContent = "当前摆位不可行（" + r.bad.join("、") + "），请先点“一键优化”并应用一个方案再测算。";
+      return;
+    }
+    lastRoi = computeRoi(r, v);
+    $("roiOut").textContent = roiLines(lastRoi).join("\n");
+    clearStale(); updateResultPanel(); buildReport();
+  });
+
+  /* ---------------- 结果面板 + 报告 ---------------- */
+  function kpiCard(k, v, d, cls){
+    return '<div class="kpi ' + (cls||"") + '"><div class="k">' + k + '</div><div class="v">' + v +
+           '</div><div class="d">' + d + '</div></div>';
+  }
+  function updateResultPanel(){
+    var body = $("resultBody"), html = "";
+    if (lastCheck && !lastRun){
+      html += '<p class="note">体检：首件 ' + lastCheck.s + ' / 料箱 ' + lastCheck.c + ' — ' +
+              describe(lastCheck) + '</p>';
+    }
+    if (lastRun && lastRun.count){
+      var b = lastRun.before, bal = lastRun.picks[2].r;
+      html += '<div class="result-grid">' +
+        kpiCard("优化前", b.bad.length ? "不可行" : b.time.toFixed(1) + " s/3件",
+                b.bad.length ? b.bad.join("、") : b.perMin.toFixed(1) + " 件/分钟",
+                b.bad.length ? "bad" : "") +
+        kpiCard("综合平衡方案", bal.s + " / " + bal.c + " cm",
+                "首件 / 料箱位置，间距 " + bal.spacing + "cm", "good") +
+        kpiCard("优化后节拍", bal.time.toFixed(1) + " s/3件",
+                bal.perMin.toFixed(1) + " 件/分钟" +
+                (b.bad.length ? "" : "（产量 " + fmtPct(pctChange(b.perMin, bal.perMin)) + "）"), "good") +
+        kpiCard("安全余量", "可达 " + bal.reachMargin.toFixed(1) + " cm",
+                "净距 " + bal.clearMargin.toFixed(1) + "cm · 可操作度 w=" + bal.w.toFixed(2)) +
+        '</div>';
+      html += '<p class="note">三策略：' + lastRun.picks.map(function(o){
+        return o.name + " " + o.r.s + "/" + o.r.c + "cm · " + o.r.time.toFixed(1) + "s";
+      }).join("；") + '。可行摆位 ' + lastRun.count + ' / 搜索 ' + lastRun.searched + ' 个。</p>';
+    } else if (lastRun && !lastRun.count){
+      html += '<p class="note">当前参数下没有可行摆位（已搜索 ' + lastRun.searched + ' 个）。</p>';
+    }
+    if (lastRoi){
+      html += '<div class="result-grid">' +
+        kpiCard("日产能（摆位 " + lastRoi.layout.s + "/" + lastRoi.layout.c + "）", lastRoi.cap + " 件/天",
+                lastRoi.enough ? "满足需求" + (lastRoi.v.Need ? "，余量 " + fmtPct(lastRoi.marginPct) : "")
+                               : "还差 " + lastRoi.shortfall + " 件",
+                lastRoi.enough ? "good" : "bad") +
+        kpiCard("年净节省", lastRoi.save.toFixed(1) + " 万元",
+                lastRoi.v.People + " 人 × " + lastRoi.v.Wage + " 万 − 运维 " + lastRoi.v.Care + " 万") +
+        kpiCard("回本周期", lastRoi.enough ? fmtPayback(lastRoi.v.Cost, lastRoi.save) : "暂不计算",
+                lastRoi.enough ? "投入 " + lastRoi.v.Cost + " 万元" : "产能不足") +
+        kpiCard("有效单件时间", lastRoi.cycle.toFixed(2) + " 秒",
+                "节拍 " + lastRoi.layout.perPiece.toFixed(2) + "s + 等待 " + lastRoi.v.Wait + "s") +
+        '</div>';
+    }
+    if (demoLog){
+      html += '<p class="note">演示记录（' + demoLog.at + '）：入箱 ' + demoLog.done +
+              '/3，动画用时 ' + demoLog.sec.toFixed(1) + 's（含 RRT 展示，不等于节拍），RRT 节点 ' +
+              demoLog.nodes + '。</p>';
+    }
+    if (html) body.innerHTML = html;
+  }
+  function buildReport(){
+    var inp = readLayoutInputs(), lines = ["机器人机械臂工位初步评估报告",
+      "生成时间：" + new Date().toLocaleString(),
+      "臂长 L=" + L.join("/") + "cm" + (inp ? "，工件间距 " + inp.params.spacing +
+        "cm，抓/放停顿 " + inp.params.pause + "s/次，关节速度 " + inp.params.speed + "%（示例限速 " +
+        VMAX.join("/") + "°/s、加速度 " + ACC + "°/s²）" : "")];
+    if (lastCheck) lines.push("", "【体检】首件 " + lastCheck.s + "cm / 料箱 " + lastCheck.c +
+      "cm：" + describe(lastCheck));
+    if (lastRun && lastRun.count){
+      lines.push("", "【三策略优化】搜索 " + lastRun.searched + " 个摆位，可行 " + lastRun.count + " 个");
+      lastRun.picks.forEach(function(o){
+        lines.push("- " + o.name + "：首件 " + o.r.s + " / 料箱 " + o.r.c + "cm，节拍 " +
+          o.r.time.toFixed(1) + "s/3件（" + o.r.perMin.toFixed(1) + " 件/分钟），可达余量 " +
+          o.r.reachMargin.toFixed(1) + "cm，净距余量 " + o.r.clearMargin.toFixed(1) +
+          "cm，可操作度 w=" + o.r.w.toFixed(2) + "，综合分 " + o.r.all.toFixed(0));
+      });
+      var b = lastRun.before, bal = lastRun.picks[2].r;
+      lines.push(b.bad.length
+        ? "优化前后：原摆位不可行 → 综合方案可行（原摆位无节拍，不计算提升百分比）"
+        : "优化前后：节拍 " + b.time.toFixed(1) + " → " + bal.time.toFixed(1) + "s（" +
+          fmtPct(pctChange(b.time, bal.time)) + "），产量 " + b.perMin.toFixed(1) + " → " +
+          bal.perMin.toFixed(1) + " 件/分钟（" + fmtPct(pctChange(b.perMin, bal.perMin)) + "）");
+    } else if (lastRun) {
+      lines.push("", "【三策略优化】当前参数下无可行摆位（已搜索 " + lastRun.searched + " 个）");
+    }
+    if (lastRoi){
+      lines.push("", "【产能与回本】摆位 首件 " + lastRoi.layout.s + " / 料箱 " + lastRoi.layout.c + "cm");
+      lines = lines.concat(roiLines(lastRoi));
+      lines.push("输入：投入 " + lastRoi.v.Cost + " 万，每人 " + lastRoi.v.Wage + " 万/年，替代 " +
+        lastRoi.v.People + " 人，运维 " + lastRoi.v.Care + " 万/年，每天 " + lastRoi.v.Hours +
+        " 小时，需求 " + lastRoi.v.Need + " 件/天，等待 " + lastRoi.v.Wait + "s/件，效率 " +
+        lastRoi.v.Eff + "%");
+    } else {
+      lines.push("", "【产能与回本】未测算");
+    }
+    lines.push(demoLog ? "【演示记录】" + demoLog.at + "：入箱 " + demoLog.done + "/3，动画用时 " +
+        demoLog.sec.toFixed(1) + "s（含 RRT 展示，不等于节拍），RRT 节点 " + demoLog.nodes
+      : "【演示记录】无");
+    lines.push("", "说明：二维节拍模型与示例关节限速下的初步估算，三维场景用于姿态与搬运过程可视化验证；节拍含抓/放停顿、不含控制器延迟与上下料等待（等待在产能公式中另加）；" +
+      "回本未含停产损失、利息与折旧。不能代替正式三维仿真校核与现场验证。");
+    report = lines.join("\r\n");
+    $("reportPreview").textContent = report;
+    $("roiSave").disabled = reportStale;
+    $("roiCopy").disabled = reportStale;
+    return report;
+  }
+  $("roiSave").addEventListener("click", function(){
+    if (!report || reportStale) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + report], { type:"text/plain;charset=utf-8" }));
+    a.download = "工位评估报告.txt"; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+  });
+  $("roiCopy").addEventListener("click", function(){
+    if (!report || reportStale) return;
+    function done(){ toast("评估报告已复制"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = report; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ toast("复制失败，可展开报告预览手动复制"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(report).then(done, fallback);
+    else fallback();
+  });
+  function markStale(){
+    if (!lastRun && !lastRoi) return;
+    reportStale = true;
+    $("staleBadge").classList.add("show");
+    $("roiSave").disabled = true; $("roiCopy").disabled = true;
+  }
+  function clearStale(){
+    reportStale = false;
+    $("staleBadge").classList.remove("show");
+  }
+
+  /* ---------------- 首屏 KPI（打开即算，不写死） ---------------- */
+  var kpiTimer = null;
+  function setKpi(id, v, d, cls){
+    var el = $(id); if (!el) return;
+    el.className = "kpi " + (cls || "");
+    el.querySelector(".v").textContent = v;
+    el.querySelector(".d").textContent = d;
+  }
+  function updateHeroKpis(precomputed){
+    var inp = readLayoutInputs();
+    if (!inp){ setKpi("kpiCheck", "参数有误", "检查工位参数", "bad"); return; }
+    var before = evalLayout(inp.s, inp.c, inp.params);
+    var run = precomputed && precomputed.params === inp.params ? precomputed
+              : computeOptimization(before, inp.params);
+    setKpi("kpiCheck", before.bad.length ? "✗ 不可行" : "✓ 可行",
+           before.bad.length ? before.bad.join("、") : before.time.toFixed(1) + " s/3件",
+           before.bad.length ? "bad" : "good");
+    if (!run.count){
+      setKpi("kpiLayout", "无可行摆位", "试试减小间距或加长连杆", "bad");
+      setKpi("kpiCycle", "—", ""); setKpi("kpiPayback", "—", "");
+      return;
+    }
+    var bal = run.picks[2].r;
+    setKpi("kpiLayout", bal.s + " / " + bal.c + " cm",
+           "首件 / 料箱 · 可行 " + run.count + "/" + run.searched + " 个摆位", "good");
+    setKpi("kpiCycle", bal.time.toFixed(1) + " s",
+           bal.perMin.toFixed(1) + " 件/分钟 · 单件 " + bal.perPiece.toFixed(2) + "s");
+    var v = readRoiInputs();
+    if (v){
+      var roi = computeRoi(bal, v);
+      setKpi("kpiPayback", roi.enough ? fmtPayback(v.Cost, roi.save) : "产能不足",
+             "产能 " + roi.cap + " 件/天 · 年净节省 " + roi.save.toFixed(1) + " 万",
+             roi.enough ? "good" : "bad");
+    } else setKpi("kpiPayback", "—", "检查回本参数");
+  }
+  function scheduleKpi(){
+    clearTimeout(kpiTimer);
+    kpiTimer = setTimeout(function(){ updateHeroKpis(); }, 300);
+  }
+  ["optS","optC","optSpacing","optPause","optSpeed",
+   "roiCost","roiWage","roiPeople","roiCare","roiHours","roiNeed","roiWait","roiEff"]
+  .forEach(function(id){
+    $(id).addEventListener("input", function(){ markStale(); scheduleKpi(); });
+  });
+  ["L1","L2","L3"].forEach(function(id){
+    $(id).addEventListener("input", function(){ markStale(); scheduleKpi(); });
+  });
+
+  // 参赛演示：体检 → 诊断 → 优化 → 应用 → 抓取搬运 → 总结（一键跑完）
+  function say(t){ $("flowMsg").textContent = t; }
+  function setFlowStep(n){
+    document.querySelectorAll("#flowSteps span").forEach(function(el){
+      var k = parseInt(el.getAttribute("data-step"), 10);
+      el.classList.toggle("on", k === n);
+      el.classList.toggle("done", k < n);
+    });
+  }
+  function show(id){ $(id).scrollIntoView({ behavior:"smooth", block:"start" }); }
+  function stopFlow(){
+    flowId++; stopMotion();
+    $("flowBtn").textContent = "🎬 参赛演示（一键跑完）";
+    say("演示已停止"); setFlowStep(0);
+  }
+  $("flowBtn").addEventListener("click", async function(){
+    if ($("flowBtn").textContent.indexOf("停止") >= 0) return stopFlow();
+    var id = ++flowId;
+    function sleep(ms){ return new Promise(function(ok,no){
+      setTimeout(function(){ id===flowId ? ok() : no("stop"); }, ms); }); }
+    this.textContent = "■ 停止演示";
+    try {
+      stopMotion(); if (playback) stopPlayback(); hideSummary(); demoLog = null;
+      // 演示用确定性参数：默认臂长与工位参数，保证抓取动画与节拍模型一致
+      [100,90,50].forEach(function(v,i){
+        L[i] = v; $("L"+(i+1)).value = v;
+      });
+      workspacePts = null; resize();
+      $("optS").value = -170; $("optC").value = 150;
+      $("optSpacing").value = 44; $("optPause").value = 0.5; $("optSpeed").value = 100;
+      clearStale(); updateHeroKpis();
+      setFlowStep(1);
+      say("① 工位体检：首件 -170cm、料箱 150cm，这样摆机械臂行不行？");
+      show("optBox"); $("optCheck").click(); await sleep(3800);
+      setFlowStep(2);
+      say("② 问题诊断：" + (lastCheck ? lastCheck.bad.join("、") : "—") + "。不用换机械臂，先换摆位。");
+      await sleep(3800);
+      setFlowStep(3);
+      say("③ 三种策略真实搜索计算中（效率 / 安全 / 综合）");
+      var run = optimize(); if (!run || !run.count) throw "当前参数下无可行摆位";
+      show("optOut"); await sleep(7500);
+      var best = run.picks[2].r;
+      setFlowStep(4);
+      applyLayout(best);
+      say("④ 应用“综合平衡”方案：首件 " + best.s + "cm、料箱 " + best.c +
+          "cm，预计节拍 " + best.time.toFixed(1) + " s/3件");
+      show("view3dCard"); await sleep(2800);
+      setFlowStep(5);
+      say("⑤ 抓取搬运验证：逆运动学 + RRT 避障 + 三件入箱");
+      var t0 = performance.now(); startDemo(); var m = motion;
+      if (!m) throw "抓取演示未能启动";
+      while (motion === m) await sleep(250);
+      for (var w=0; w<12 && objects.some(function(o){ return o.state==="falling"; }); w++)
+        await sleep(250);
+      var done = objects.filter(function(o){ return o.state==="done"; }).length;
+      demoLog = { sec:(performance.now()-t0)/1000, done:done,
+                  nodes:demoStats.rrtNodes, at:new Date().toLocaleString() };
+      await sleep(3200); hideSummary();
+      setFlowStep(6);
+      $("optS").value = best.s; $("optC").value = best.c;
+      $("roiRun").click();               // 用综合方案节拍测算产能与回本
+      updateResultPanel(); buildReport();
+      say("⑥ 总结：" + done + "/3 件入箱；估算节拍 " + best.time.toFixed(1) + " s/3件（" +
+          best.perMin.toFixed(1) + " 件/分钟）；动画实测 " + demoLog.sec.toFixed(1) +
+          " s（含 RRT 展示，不等于节拍）" +
+          (lastRoi ? "；产能约 " + lastRoi.cap + " 件/天，回本 " +
+            (lastRoi.enough ? fmtPayback(lastRoi.v.Cost, lastRoi.save) : "产能不足暂不计算") : ""));
+      show("resultPanel");
+    } catch(e){ if (e !== "stop") say("演示中断：" + e); }
+    if (id===flowId) $("flowBtn").textContent = "🎬 参赛演示（一键跑完）";
+  });
+
+  /* ---------------- 真三维工厂视角（手写 WebGL，无外部库） ----------------
+     坐标系：X 右、Y 上、Z 朝向观察者，单位 cm，与二维模型同一套数值。
+     二维点 (x,y) 映射到三维：(x·cosψ, y, x·sinψ)，ψ 为底座方位角 θ₀。
+     传送带工位在 ψ=-30°、料箱工位在 ψ=+30°；末端从工件区横移到料箱区时
+     θ₀ 随末端 x 平滑摆动，抓持工件随爪心一起转过去——底座旋转是真实自由度，
+     三个俯仰关节角 q 直接驱动连杆三维姿态。另有 θ₀ 手动偏移滑杆可单独转底座。
+     改摆位/间距输入时三维先按输入值预览（传送带/工件/料箱随之移动），
+     点「体检/应用」后二维与三维完全一致。 */
+  var PSI_PICK = -30*D2R, PSI_BIN = 30*D2R;
+  var c3 = $("view3d"), c3lab = $("view3dLabels");
+  var gl = null;
+  try { gl = c3.getContext("webgl", { alpha:true, antialias:true }) ||
+             c3.getContext("experimental-webgl"); } catch(e){ gl = null; }
+  var cam = { yaw:0.48, pitch:0.54, dist:475, tx:0, ty:68, tz:0, userZoom:false };
+  var baseOffset = 0, baseYawNow = 0, last3dInfo = 0, lab3dState = {};
+  var previewDirty = false; // 用户改摆位输入后三维先预览，体检/应用后与二维一致
+  var pointers3 = {}, pinch3 = 0, drag3 = null;
+
+  function previewLayout(){
+    if (!previewDirty)
+      return { s:layoutX[0], c:(BIN.x0+BIN.x1)/2, spacing:layoutSpacing };
+    var s = parseFloat($("optS").value), c = parseFloat($("optC").value),
+        sp = parseFloat($("optSpacing").value);
+    if (!isFinite(s)) s = layoutX[0];
+    if (!isFinite(c)) c = (BIN.x0+BIN.x1)/2;
+    if (!isFinite(sp)) sp = layoutSpacing;
+    return { s:clamp(s,-240,240), c:clamp(c,-240,240), spacing:clamp(sp,24,110) };
+  }
+  function baseYawForX(x, pv){
+    var x0 = pv.s + 2*pv.spacing + 12, x1 = pv.c - 12;
+    if (x1 <= x0){ var m = (x0+x1)/2; x0 = m-20; x1 = m+20; }
+    var t = clamp((x-x0)/(x1-x0), 0, 1);
+    t = t*t*(3-2*t);
+    return PSI_PICK + (PSI_BIN-PSI_PICK)*t;
+  }
+  function mapPt(x, y, psi){ return [x*Math.cos(psi), y, x*Math.sin(psi)]; }
+  function mapVec(a, b, psi){ return [a*Math.cos(psi), b, a*Math.sin(psi)]; }
+  function sideVec(psi){ return [-Math.sin(psi), 0, Math.cos(psi)]; }
+
+  /* ---- 向量 / 矩阵（列主序，与 WebGL uniform 一致） ---- */
+  function vAdd(a,b){ return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+  function vSub(a,b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+  function vScale(a,k){ return [a[0]*k, a[1]*k, a[2]*k]; }
+  function vCross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function vLen(a){ return Math.hypot(a[0],a[1],a[2]) || 1; }
+  function vNorm(a){ var l=vLen(a); return [a[0]/l,a[1]/l,a[2]/l]; }
+  function mIdent(){ return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+  function mMul(a,b){
+    var o = new Array(16);
+    for (var c=0;c<4;c++) for (var r=0;r<4;r++){
+      var s=0; for (var k=0;k<4;k++) s += a[k*4+r]*b[c*4+k];
+      o[c*4+r]=s;
+    }
+    return o;
+  }
+  function mPersp(fov, aspect, near, far){
+    var f = 1/Math.tan(fov/2), o = new Array(16).fill(0);
+    o[0]=f/aspect; o[5]=f; o[10]=(far+near)/(near-far); o[11]=-1;
+    o[14]=2*far*near/(near-far);
+    return o;
+  }
+  function mLookAt(eye, center, up){
+    var z = vNorm(vSub(eye,center)), x = vNorm(vCross(up,z)), y = vCross(z,x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+            -x[0]*eye[0]-x[1]*eye[1]-x[2]*eye[2],
+            -y[0]*eye[0]-y[1]*eye[1]-y[2]*eye[2],
+            -z[0]*eye[0]-z[1]*eye[1]-z[2]*eye[2], 1];
+  }
+  // 基向量 + 平移 + 各轴缩放 -> 模型矩阵
+  function mBasis(xa, ya, za, t, sx, sy, sz){
+    return [xa[0]*sx,xa[1]*sx,xa[2]*sx,0,
+            ya[0]*sy,ya[1]*sy,ya[2]*sy,0,
+            za[0]*sz,za[1]*sz,za[2]*sz,0,
+            t[0],t[1],t[2],1];
+  }
+  function mTransScale(t, sx, sy, sz){
+    return mBasis([1,0,0],[0,1,0],[0,0,1], t, sx, sy, sz);
+  }
+  // 沿 Y 轴的圆柱/圆盘摆到任意轴向
+  function mAxisY(center, axis, r, len){
+    var y = vNorm(axis);
+    var ref = Math.abs(y[1]) > 0.9 ? [1,0,0] : [0,1,0];
+    var x = vNorm(vCross(ref,y)), z = vCross(x,y);
+    return mBasis(x,y,z, center, r, len, r);
+  }
+  // 两点之间的盒形连杆：X 沿杆向、Z 沿 side（臂平面法向）
+  function mBeam(p1, p2, thick, depth, side){
+    var d = vSub(p2,p1), len = vLen(d), x = vNorm(d);
+    var z = vNorm(vSub(side, vScale(x, side[0]*x[0]+side[1]*x[1]+side[2]*x[2])));
+    var y = vCross(z,x);
+    var mid = vScale(vAdd(p1,p2), 0.5);
+    return mBasis(x,y,z, mid, len, thick, depth);
+  }
+  function hexRgb(h){
+    var n = parseInt(h.slice(1),16);
+    return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+  }
+
+  /* ---- WebGL 初始化：着色器 + 单位几何体（盒/圆柱/球） ---- */
+  var prog3 = null, geoBox = null, geoCyl = null, geoSphere = null, geoCone = null;
+  var uMVP=null,uModel=null,uColor=null,uAlpha=null,uEmissive=null,uFog=null,uCam=null;
+  var viewProj3 = mIdent(), camPos3 = [0,200,500], fogRgb3 = [0.93,0.95,0.97];
+  var transQueue3 = [], labels3 = [];
+  function makeGeo(pos, norm, idx){
+    function buf(data, isIdx){
+      var b = gl.createBuffer();
+      gl.bindBuffer(isIdx?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER, b);
+      gl.bufferData(isIdx?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER,
+                    isIdx?new Uint16Array(data):new Float32Array(data), gl.STATIC_DRAW);
+      return b;
+    }
+    return { pos:buf(pos), norm:buf(norm), idx:buf(idx,true), count:idx.length };
+  }
+  function buildBoxGeo(){
+    var faces = [
+      [[0,0,1],[ -0.5,-0.5,0.5],[0.5,-0.5,0.5],[0.5,0.5,0.5],[-0.5,0.5,0.5]],
+      [[0,0,-1],[0.5,-0.5,-0.5],[-0.5,-0.5,-0.5],[-0.5,0.5,-0.5],[0.5,0.5,-0.5]],
+      [[1,0,0],[0.5,-0.5,0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[0.5,0.5,0.5]],
+      [[-1,0,0],[-0.5,-0.5,-0.5],[-0.5,-0.5,0.5],[-0.5,0.5,0.5],[-0.5,0.5,-0.5]],
+      [[0,1,0],[-0.5,0.5,0.5],[0.5,0.5,0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5]],
+      [[0,-1,0],[-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,-0.5,0.5],[-0.5,-0.5,0.5]]
+    ];
+    var pos=[], norm=[], idx=[];
+    faces.forEach(function(f, fi){
+      for (var i=1;i<=4;i++){ pos.push.apply(pos,f[i]); norm.push.apply(norm,f[0]); }
+      var b=fi*4; idx.push(b,b+1,b+2, b,b+2,b+3);
+    });
+    return makeGeo(pos,norm,idx);
+  }
+  function buildCylGeo(rTop, seg){
+    var pos=[], norm=[], idx=[];
+    for (var i=0;i<=seg;i++){
+      var a=i/seg*2*Math.PI, cx=Math.cos(a), cz=Math.sin(a);
+      pos.push(cx*rTop,0.5,cz*rTop, cx,-0.5,cz);
+      var n=vNorm([cx, (1-rTop), cz]);
+      norm.push(n[0],n[1],n[2], n[0],n[1],n[2]);
+    }
+    for (var j=0;j<seg;j++){ var b=j*2; idx.push(b,b+1,b+2, b+1,b+3,b+2); }
+    // 顶/底盖（扇形）
+    var topC=pos.length/3; pos.push(0,0.5,0); norm.push(0,1,0);
+    var botC=topC+1; pos.push(0,-0.5,0); norm.push(0,-1,0);
+    for (var k=0;k<seg;k++){
+      idx.push(topC, k*2+2, k*2);
+      idx.push(botC, k*2+1, k*2+3);
+    }
+    return makeGeo(pos,norm,idx);
+  }
+  function buildSphereGeo(seg, rings){
+    var pos=[], norm=[], idx=[];
+    for (var r=0;r<=rings;r++){
+      var phi=r/rings*Math.PI, y=Math.cos(phi), rr=Math.sin(phi);
+      for (var s=0;s<=seg;s++){
+        var th=s/seg*2*Math.PI;
+        var p=[rr*Math.cos(th), y, rr*Math.sin(th)];
+        pos.push(p[0],p[1],p[2]); norm.push(p[0],p[1],p[2]);
+      }
+    }
+    for (var a=0;a<rings;a++) for (var b=0;b<seg;b++){
+      var i0=a*(seg+1)+b, i1=i0+seg+1;
+      idx.push(i0,i1,i0+1, i1,i1+1,i0+1);
+    }
+    return makeGeo(pos,norm,idx);
+  }
+  function initGL(){
+    if (!gl) return false;
+    var vs = "attribute vec3 aPos; attribute vec3 aNorm;" +
+      "uniform mat4 uMVP; uniform mat4 uModel; uniform vec3 uCam;" +
+      "varying vec3 vN; varying float vDist;" +
+      "void main(){ vec4 w=uModel*vec4(aPos,1.0); vN=mat3(uModel)*aNorm;" +
+      " vDist=distance(w.xyz,uCam); gl_Position=uMVP*vec4(aPos,1.0); }";
+    var fs = "precision mediump float;" +
+      "uniform vec3 uColor; uniform float uAlpha; uniform float uEmissive; uniform vec3 uFog;" +
+      "varying vec3 vN; varying float vDist;" +
+      "void main(){ vec3 n=normalize(vN);" +
+      " float diff=max(dot(n,normalize(vec3(0.45,0.85,0.55))),0.0);" +
+      " float fill=max(dot(n,normalize(vec3(-0.6,0.25,-0.4))),0.0)*0.18;" +
+      " vec3 col=uColor*(0.40+0.66*diff+fill);" +
+      " col=mix(col,uColor,uEmissive);" +
+      " float fog=smoothstep(680.0,1350.0,vDist)*0.55;" +
+      " col=mix(col,uFog,fog);" +
+      " gl_FragColor=vec4(col,uAlpha); }";
+    function shader(type, src){
+      var sh=gl.createShader(type); gl.shaderSource(sh,src); gl.compileShader(sh);
+      return sh;
+    }
+    prog3=gl.createProgram();
+    gl.attachShader(prog3, shader(gl.VERTEX_SHADER,vs));
+    gl.attachShader(prog3, shader(gl.FRAGMENT_SHADER,fs));
+    gl.linkProgram(prog3);
+    if (!gl.getProgramParameter(prog3, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog3);
+    uMVP=gl.getUniformLocation(prog3,"uMVP");
+    uModel=gl.getUniformLocation(prog3,"uModel");
+    uColor=gl.getUniformLocation(prog3,"uColor");
+    uAlpha=gl.getUniformLocation(prog3,"uAlpha");
+    uEmissive=gl.getUniformLocation(prog3,"uEmissive");
+    uFog=gl.getUniformLocation(prog3,"uFog");
+    uCam=gl.getUniformLocation(prog3,"uCam");
+    geoBox=buildBoxGeo(); geoCyl=buildCylGeo(1,28);
+    geoCone=buildCylGeo(0.02,24); geoSphere=buildSphereGeo(22,15);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+  var glOk = initGL();
+  lab3dState = { glOk:glOk };
+  function drawMesh(geo, model, color, alpha, emissive){
+    if (alpha !== undefined && alpha < 0.999){
+      transQueue3.push({ geo:geo, model:model, color:color, alpha:alpha,
+                         emissive:emissive||0,
+                         d:Math.hypot(model[12]-camPos3[0],model[13]-camPos3[1],model[14]-camPos3[2]) });
+      return;
+    }
+    drawMeshNow(geo, model, color, 1, emissive||0);
+  }
+  function drawMeshNow(geo, model, color, alpha, emissive){
+    gl.uniformMatrix4fv(uMVP,false,mMul(viewProj3,model));
+    gl.uniformMatrix4fv(uModel,false,model);
+    gl.uniform3fv(uColor,color);
+    gl.uniform1f(uAlpha,alpha);
+    gl.uniform1f(uEmissive,emissive);
+    var aPos=gl.getAttribLocation(prog3,"aPos"), aNorm=gl.getAttribLocation(prog3,"aNorm");
+    gl.bindBuffer(gl.ARRAY_BUFFER,geo.pos);
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,geo.norm);
+    gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geo.idx);
+    gl.drawElements(gl.TRIANGLES,geo.count,gl.UNSIGNED_SHORT,0);
+  }
+  // 动态线段（网格/轨迹/圆环）：positions 为三维点数组，strip=true 连成折线
+  var lineBufPos=null, lineBufNorm=null;
+  function drawLines(pts, color, alpha, strip){
+    if (pts.length < 2) return;
+    var pos=[], norm=[];
+    pts.forEach(function(p){ pos.push(p[0],p[1],p[2]); norm.push(0,1,0); });
+    if (!lineBufPos){ lineBufPos=gl.createBuffer(); lineBufNorm=gl.createBuffer(); }
+    var ident=mIdent();
+    gl.uniformMatrix4fv(uMVP,false,viewProj3);
+    gl.uniformMatrix4fv(uModel,false,ident);
+    gl.uniform3fv(uColor,color);
+    gl.uniform1f(uAlpha,alpha===undefined?1:alpha);
+    gl.uniform1f(uEmissive,1);
+    var aPos=gl.getAttribLocation(prog3,"aPos"), aNorm=gl.getAttribLocation(prog3,"aNorm");
+    gl.bindBuffer(gl.ARRAY_BUFFER,lineBufPos);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pos),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,lineBufNorm);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(norm),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,0,0);
+    gl.depthMask(false);
+    gl.drawArrays(strip?gl.LINE_STRIP:gl.LINES,0,pts.length);
+    gl.depthMask(true);
+  }
+  function circlePts(center, r, plane, n){
+    var pts=[];
+    for (var i=0;i<=n;i++){
+      var a=i/n*2*Math.PI, c=Math.cos(a)*r, s=Math.sin(a)*r;
+      if (plane==="xz") pts.push([center[0]+c,center[1],center[2]+s]);
+      else if (plane==="xy") pts.push([center[0]+c,center[1]+s,center[2]]);
+      else pts.push([center[0],center[1]+s,center[2]+c]);
+    }
+    return pts;
+  }
+  function project3(p, w, h){
+    var m=viewProj3;
+    var x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12];
+    var y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13];
+    var z=m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14];
+    var ww=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
+    if (ww <= 0.1) return null;
+    return [ (x/ww*0.5+0.5)*w, (0.5-y/ww*0.5)*h, z/ww ];
+  }
+
+  /* ---- 场景绘制 ---- */
+  function draw3d(now){
+    now = now || performance.now();
+    var r = c3.getBoundingClientRect();
+    if (r.width === 0) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = Math.round(r.width*dpr), H = Math.round(r.height*dpr);
+    if (c3.width !== W || c3.height !== H){
+      c3.width=W; c3.height=H; c3lab.width=W; c3lab.height=H;
+      if (!cam.userZoom) cam.dist = (r.width/r.height < 1.55) ? 650 : 475;
+    }
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var pv = previewLayout();
+    var f = fk(q);
+    baseYawNow = baseYawForX(f.tip.x, pv) + baseOffset;
+    var psi = baseYawNow, side = sideVec(psi);
+    var differs = Math.abs(pv.s-layoutX[0])>0.5 || Math.abs(pv.c-(BIN.x0+BIN.x1)/2)>0.5 ||
+                  Math.abs(pv.spacing-layoutSpacing)>0.5;
+
+    // 相机：轨道视角（拖动旋转 / 滚轮与双指缩放）
+    var cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+    camPos3=[cam.tx+cam.dist*Math.sin(cam.yaw)*cp,
+             cam.ty+cam.dist*sp,
+             cam.tz+cam.dist*Math.cos(cam.yaw)*cp];
+    viewProj3=mMul(mPersp(38*D2R, r.width/r.height, 5, 2600),
+                   mLookAt(camPos3,[cam.tx,cam.ty,cam.tz],[0,1,0]));
+    fogRgb3 = dark ? [0.07,0.10,0.13] : [0.92,0.94,0.96];
+
+    // 状态快照（信息行 / 自测读取）
+    lab3dState = {
+      camYawDeg:+(cam.yaw*R2D).toFixed(1), camPitchDeg:+(cam.pitch*R2D).toFixed(1),
+      zoom:+(475/cam.dist).toFixed(3), dist:Math.round(cam.dist),
+      baseYawDeg:+(psi*R2D).toFixed(1), baseOffsetDeg:+(baseOffset*R2D).toFixed(1),
+      tipX:+f.tip.x.toFixed(1), tipY:+f.tip.y.toFixed(1),
+      phiDeg:+(wrapPi(f.phi)*R2D).toFixed(1),
+      qDeg:q.map(function(v){ return +(wrapPi(v)*R2D).toFixed(1); }),
+      preview:{ s:pv.s, c:pv.c, spacing:pv.spacing }, previewDiffers:differs,
+      held:heldObj, gripperOpen:gripperOpen,
+      objects:objects.map(function(o){ return { name:o.name, x:+o.x.toFixed(1),
+        y:+o.y.toFixed(1), state:o.state }; }),
+      binCenter:Math.round((BIN.x0+BIN.x1)/2), glOk:glOk
+    };
+    if (now-last3dInfo > 150){
+      last3dInfo=now;
+      $("view3dInfo").textContent =
+        "视角 yaw "+Math.round(cam.yaw*R2D)+"° / pitch "+Math.round(cam.pitch*R2D)+
+        "° · 缩放 "+(475/cam.dist).toFixed(2)+"× · 底座 θ₀ "+Math.round(psi*R2D)+
+        "° · 末端 ("+f.tip.x.toFixed(0)+", "+f.tip.y.toFixed(0)+")cm · φ "+
+        Math.round(wrapPi(f.phi)*R2D)+"° · 夹爪"+(gripperOpen?"张开":"闭合")+
+        " · 工件 "+objects.map(function(o){ return o.name+"@"+Math.round(o.x)+
+          "("+(o.state==="done"?"已入箱":o.state==="held"?"抓持中":
+               o.state==="falling"?"下落中":"待搬运")+")"; }).join(" ")+
+        " · 料箱中心 "+Math.round(pv.c)+"cm · 间距 "+Math.round(pv.spacing)+"cm"+
+        (differs?" · 三维预览新摆位（点体检/应用后与二维一致）":"");
+      c3.dataset.yaw=Math.round(cam.yaw*R2D);
+      c3.dataset.pitch=Math.round(cam.pitch*R2D);
+      c3.dataset.zoom=(475/cam.dist).toFixed(3);
+      c3.dataset.baseYaw=Math.round(psi*R2D);
+      // 演示字幕镜像到三维画面（演示时视口停在三维）
+      var cap=$("view3dCaption"), capText=$("view3dCaptionText");
+      var demoCap=$("demoCaption"), summary=$("demoSummary");
+      if (summary.classList.contains("show")){
+        capText.textContent="演示完成："+$("sumCarry").textContent;
+        $("view3dSummaryBtn").style.display="";
+        cap.classList.add("show");
+      } else if (demoCap.classList.contains("show")){
+        capText.textContent=$("demoCaptionText").textContent;
+        $("view3dSummaryBtn").style.display="none";
+        cap.classList.add("show");
+      } else cap.classList.remove("show");
+    }
+    if (!glOk){
+      if (now-last3dInfo < 200) $("view3dInfo").textContent =
+        "当前浏览器不支持 WebGL，三维视角不可用；二维仿真与全部计算功能不受影响。";
+      return;
+    }
+
+    gl.viewport(0,0,W,H);
+    gl.clearColor(fogRgb3[0],fogRgb3[1],fogRgb3[2],0);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform3fv(uFog,fogRgb3);
+    gl.uniform3fv(uCam,camPos3);
+    transQueue3=[]; labels3=[];
+
+    var C = {
+      floor:dark?[0.13,0.17,0.22]:[0.84,0.88,0.92],
+      grid:dark?[0.30,0.40,0.50]:[0.62,0.70,0.78],
+      steel:dark?[0.42,0.55,0.68]:[0.23,0.36,0.48],
+      steel2:dark?[0.34,0.46,0.58]:[0.29,0.43,0.55],
+      steel3:dark?[0.27,0.38,0.50]:[0.35,0.50,0.62],
+      darkMetal:dark?[0.20,0.26,0.33]:[0.16,0.23,0.30],
+      accent:[0.05,0.65,0.58], accent2:[0.08,0.75,0.68],
+      belt:dark?[0.16,0.19,0.23]:[0.25,0.30,0.36],
+      beltStripe:dark?[0.30,0.36,0.42]:[0.45,0.52,0.60],
+      rail:[0.85,0.55,0.10], bin:[0.10,0.62,0.38],
+      red:[0.85,0.25,0.22], amber:[0.92,0.62,0.08],
+      shadow:[0.05,0.08,0.11], white:[0.95,0.97,0.99]
+    };
+    var inkCss = dark ? "#dbe6f0" : "#33536e";
+
+    /* 地面 + 网格 + 可达圆 */
+    drawMesh(geoBox, mTransScale([0,-19,0],760,2,560), C.floor);
+    var gridPts=[];
+    for (var gx=-260;gx<=260;gx+=52) gridPts.push([gx,-17.8,-208],[gx,-17.8,208]);
+    for (var gz=-208;gz<=208;gz+=52) gridPts.push([-260,-17.8,gz],[260,-17.8,gz]);
+    drawLines(gridPts, C.grid, 0.55, false);
+    drawLines(circlePts([0,-17.6,0], Math.min(totalReach(),235), "xz", 72), C.amber, 0.5, true);
+    // 后排安全围栏（深度参照）
+    for (var fx=-240;fx<=240;fx+=60)
+      drawMesh(geoCyl, mAxisY([fx,24,-215],[0,1,0],2.0,84), C.steel2);
+    drawMesh(geoBox, mTransScale([0,66,-215],486,3.5,3.5), C.steel2);
+    drawMesh(geoBox, mTransScale([0,24,-215],486,2.5,2.5), C.steel2);
+    drawMesh(geoBox, mTransScale([0,24,-216],486,80,1.2), C.steel2, 0.08);
+
+    function blobShadow(center, rx, rz, alpha){
+      drawMesh(geoCyl, mTransScale([center[0],-17.5,center[2]],rx,0.7,rz),
+               C.shadow, alpha===undefined?0.20:alpha);
+    }
+    function stationBasis(psiS){
+      return { u:[Math.cos(psiS),0,Math.sin(psiS)], side:sideVec(psiS) };
+    }
+
+    /* 传送带（左前工位，ψ=-30°）：带面顶 y=0 与二维工件底面齐平 */
+    (function(){
+      var sb=stationBasis(PSI_PICK), mid=pv.s+pv.spacing, len=2*pv.spacing+160;
+      var ctr=mapPt(mid,0,PSI_PICK);
+      blobShadow(ctr, len*0.42, 52, 0.16);
+      drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, mapPt(mid,-4,PSI_PICK), len,8,80), C.belt);
+      for (var i=0;i<=Math.floor(len/26);i++){
+        var lx=mid-len/2+13+i*26;
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, mapPt(lx,0.5,PSI_PICK), 4,1,72), C.beltStripe);
+      }
+      [-42,42].forEach(function(off){
+        var c=vAdd(mapPt(mid,7,PSI_PICK), vScale(sb.side,off));
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, c, len,5,4), C.rail);
+        [-len/2+8,0,len/2-8].forEach(function(dx){
+          var leg=vAdd(mapPt(mid+dx,-9,PSI_PICK), vScale(sb.side,off*0.85));
+          drawMesh(geoCyl, mAxisY(leg,[0,1,0],3.4,18), C.darkMetal);
+        });
+      });
+      [-len/2+4,len/2-4].forEach(function(dx){
+        drawMesh(geoCyl, mAxisY(mapPt(mid+dx,-5,PSI_PICK), sb.side, 7, 82), C.steel2);
+      });
+      var motor=vAdd(mapPt(mid+len/2-16,-8,PSI_PICK), vScale(sb.side,52));
+      drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, motor, 30,20,22), C.accent);
+      var lamp=vAdd(mapPt(mid-len/2+10,26,PSI_PICK), vScale(sb.side,-42));
+      drawMesh(geoCyl, mAxisY(vAdd(lamp,[0,-13,0]),[0,1,0],2,26), C.darkMetal);
+      var blink=(Math.sin(now/420)>0)?1:0.35;
+      drawMesh(geoSphere, mTransScale(lamp,5,5,5),
+               [0.15*blink+0.1,0.85*blink,0.35*blink], 1, 0.7);
+      labels3.push([vAdd(mapPt(mid-len/2+26,20,PSI_PICK),vScale(sb.side,54)), "传送带", inkCss]);
+    })();
+
+    /* 料箱（右前工位，ψ=+30°）：半透明墙体 + 不透明箱口框 */
+    (function(){
+      var sb=stationBasis(PSI_BIN), c=pv.c, bw=BIN.x1-BIN.x0, bd=66, bh=BIN.h;
+      blobShadow(mapPt(c,0,PSI_BIN), 58, 50, 0.18);
+      drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, mapPt(c,2,PSI_BIN), bw,4,bd), C.bin);
+      [-1,1].forEach(function(sgn){
+        var wallC=vAdd(mapPt(c,bh/2,PSI_BIN), vScale(sb.side,sgn*(bd/2-1.5)));
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, wallC, bw,bh,3), C.bin, 0.22);
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side,
+          mapPt(c+sgn*(bw/2-1.5),bh/2,PSI_BIN), 3,bh,bd), C.bin, 0.22);
+        var rimC=vAdd(mapPt(c,bh+1.5,PSI_BIN), vScale(sb.side,sgn*(bd/2-1.5)));
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, rimC, bw+4,3.5,5), C.bin);
+        drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side,
+          mapPt(c+sgn*(bw/2-1.5),bh+1.5,PSI_BIN), 5,3.5,bd+4), C.bin);
+        [-1,1].forEach(function(s2){
+          var leg=vAdd(mapPt(c+sgn*(bw/2-7),-9,PSI_BIN), vScale(sb.side,s2*(bd/2-7)));
+          drawMesh(geoCyl, mAxisY(leg,[0,1,0],3.2,18), C.darkMetal);
+        });
+      });
+      labels3.push([mapPt(c,bh+24,PSI_BIN), "料箱 "+Math.round(c)+"cm", "#1d9d6c"]);
+    })();
+
+    /* 底座：固定基座 + 随 θ₀ 旋转的转台/肩部 */
+    blobShadow([0,0,0],52,52,0.22);
+    drawMesh(geoBox, mTransScale([0,-16,0],92,4,92), C.darkMetal);
+    drawMesh(geoCyl, mAxisY([0,-7,0],[0,1,0],33,18), C.steel);
+    drawMesh(geoCyl, mAxisY([0,4,0],[0,1,0],27,9), C.steel2);
+    // 转台方向标记（看得出底座在转）
+    (function(){
+      var sb=stationBasis(psi);
+      drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, mapPt(23,9.5,psi), 12,3,9), C.accent);
+      drawMesh(geoBox, mBasis(sb.u,[0,1,0],sb.side, mapPt(0,17,psi), 36,24,34), C.steel);
+      drawMesh(geoCyl, mAxisY(mapPt(0,6,psi), side, 15, 42), C.darkMetal);
+      labels3.push([mapPt(0,-6,psi), "底座 θ₀ "+Math.round(psi*R2D)+"°", inkCss]);
+    })();
+
+    /* 工件：待搬运在传送带预览位 / 抓持随爪 / 已入箱在料箱槽位 / 下落按 x 摆渡 */
+    objects.forEach(function(o, idx){
+      var psiO, cx=o.x, cy=o.y;
+      if (o.state==="held"){ psiO=psi; }
+      else if (o.state==="done"){ psiO=PSI_BIN; cx=o.x+(pv.c-(BIN.x0+BIN.x1)/2); }
+      else if (o.state==="falling"){ psiO=baseYawForX(o.x,pv); }
+      else { psiO=PSI_PICK; cx=pv.s+idx*pv.spacing; cy=o.h/2; }
+      var center=mapPt(cx,cy,psiO);
+      var rot=o.rot||0;
+      var xa=mapVec(Math.cos(rot),Math.sin(rot),psiO);
+      var ya=mapVec(-Math.sin(rot),Math.cos(rot),psiO);
+      var za=sideVec(psiO);
+      drawMesh(geoBox, mBasis(xa,ya,za,center,o.w,o.h,32), hexRgb(o.color));
+      var top=vAdd(center, vScale(ya,o.h/2+0.8));
+      drawMesh(geoBox, mBasis(xa,ya,za,top,o.w*0.72,1.8,24), C.white, 0.85);
+      if (o.state!=="held") blobShadow(center,26,24,0.16);
+      labels3.push([vAdd(center,[0,o.h/2+16+(idx%2)*15,0]),
+        o.name+" "+Math.round(cx)+"cm", o.color]);
+    });
+
+    /* 障碍物（球体）与挑战目标点 P */
+    if (showObstacle){
+      var oc=mapPt(obstacle.x,obstacle.y,baseYawForX(obstacle.x,pv));
+      drawMesh(geoSphere, mTransScale(oc,obstacle.r,obstacle.r,obstacle.r), C.red, 0.26);
+      drawLines(circlePts(oc,obstacle.r,"xy",40), C.red, 0.8, true);
+      drawLines(circlePts(oc,obstacle.r,"xz",40), C.red, 0.55, true);
+      drawLines(circlePts(oc,obstacle.r,"zy",40), C.red, 0.55, true);
+      labels3.push([vAdd(oc,[0,obstacle.r+16,0]), "障碍物", "#e0453a"]);
+    }
+    if (showTarget){
+      var pc=mapPt(CHALLENGE_PT.x,CHALLENGE_PT.y,baseYawForX(CHALLENGE_PT.x,pv));
+      drawMesh(geoSphere, mTransScale(pc,6,6,6), C.amber, 1, 0.55);
+      drawLines(circlePts(pc,13,"xy",32), C.amber, 0.9, true);
+      drawLines([pc,[pc[0],-17,pc[2]]], C.amber, 0.45, false);
+      labels3.push([vAdd(pc,[0,24,0]), "P", "#c47f08"]);
+    }
+
+    /* 轨迹 / 规划路径（三维折线） */
+    if (showTrail && trail.length>1){
+      var seg=[];
+      trail.forEach(function(p){
+        if (!p){ if (seg.length>1) drawLines(seg,C.accent2,0.75,true); seg=[]; }
+        else seg.push(mapPt(p.x,p.y,baseYawForX(p.x,pv)));
+      });
+      if (seg.length>1) drawLines(seg,C.accent2,0.75,true);
+    }
+    if (plannedPath.length>1)
+      drawLines(plannedPath.map(function(p){
+        return mapPt(p.x,p.y,baseYawForX(p.x,pv)); }), [0.15,0.39,0.92], 0.95, true);
+
+    /* 机械臂三连杆 + 关节 + 平行夹爪（q 驱动，ψ 决定臂平面方位） */
+    var pts3=f.pts.map(function(p){ return mapPt(p.x,p.y,psi); });
+    var linkCols=[C.steel,C.steel2,C.steel3];
+    var thick=[25,21,16], depth=[31,27,21];
+    for (var li=0;li<3;li++){
+      drawMesh(geoBox, mBeam(pts3[li],pts3[li+1],thick[li],depth[li],side), linkCols[li]);
+      var off=vScale(side,depth[li]/2+0.7);
+      drawMesh(geoBox, mBeam(vAdd(pts3[li],off),vAdd(pts3[li+1],off),6,1.4,side), C.accent);
+      var off2=vScale(side,-depth[li]/2-0.7);
+      drawMesh(geoBox, mBeam(vAdd(pts3[li],off2),vAdd(pts3[li+1],off2),6,1.4,side), C.accent);
+    }
+    pts3.forEach(function(p,i){
+      var jr=[17,15,12,9][i];
+      drawMesh(geoCyl, mAxisY(p,side,jr,(i<3?depth[i]:20)+9), C.darkMetal);
+      drawMesh(geoCyl, mAxisY(vAdd(p,vScale(side,(i<3?depth[i]:20)/2+5)),side,jr*0.45,3), C.accent);
+      drawMesh(geoCyl, mAxisY(vAdd(p,vScale(side,-(i<3?depth[i]:20)/2-5)),side,jr*0.45,3), C.accent);
+    });
+    var dir3=mapVec(Math.cos(f.phi),Math.sin(f.phi),psi);
+    var perp3=mapVec(-Math.sin(f.phi),Math.cos(f.phi),psi);
+    var palmA=vAdd(pts3[3],vScale(perp3,-gripperHalf));
+    var palmB=vAdd(pts3[3],vScale(perp3,gripperHalf));
+    drawMesh(geoBox, mBeam(palmA,palmB,9,30,side), C.accent);
+    [-1,1].forEach(function(sgn){
+      var base=vAdd(pts3[3],vScale(perp3,sgn*gripperHalf));
+      var tipF=vAdd(base,vScale(dir3,GRIP_FINGER_LEN));
+      drawMesh(geoBox, mBeam(base,tipF,6.5,27,side), C.accent2);
+      var padC=vAdd(vAdd(base,vScale(dir3,GRIP_FINGER_LEN-6)),vScale(perp3,-sgn*3.4));
+      drawMesh(geoBox, mBeam(vAdd(padC,vScale(dir3,-6)),vAdd(padC,vScale(dir3,6)),2.6,24,side), C.darkMetal);
+    });
+    labels3.push([vAdd(pts3[3],[0,24,0]),
+      "末端 ("+Math.round(f.tip.x)+","+Math.round(f.tip.y)+")", inkCss]);
+
+    /* 透明物体按远→近排序后绘制（遮挡关系正确） */
+    gl.depthMask(false);
+    transQueue3.sort(function(a,b){ return b.d-a.d; });
+    transQueue3.forEach(function(t){ drawMeshNow(t.geo,t.model,t.color,t.alpha,t.emissive); });
+    gl.depthMask(true);
+
+    /* 标签叠加层（投影到屏幕） */
+    var lctx=c3lab.getContext("2d");
+    lctx.setTransform(dpr,0,0,dpr,0,0);
+    lctx.clearRect(0,0,r.width,r.height);
+    lctx.font="600 12.5px sans-serif"; lctx.textAlign="center";
+    labels3.forEach(function(L3){
+      var s=project3(L3[0],r.width,r.height);
+      if (!s || s[0]<-40 || s[0]>r.width+40 || s[1]<-10 || s[1]>r.height+10) return;
+      lctx.lineWidth=3.5;
+      lctx.strokeStyle=dark?"rgba(10,15,20,.75)":"rgba(255,255,255,.85)";
+      lctx.strokeText(L3[1],s[0],s[1]);
+      lctx.fillStyle=L3[2];
+      lctx.fillText(L3[1],s[0],s[1]);
+    });
+  }
+  function loop3d(now){
+    requestAnimationFrame(loop3d);
+    var r=c3.getBoundingClientRect();
+    if (r.bottom < -40 || r.top > innerHeight+40 || r.width === 0) return;
+    draw3d(now);
+  }
+  requestAnimationFrame(loop3d);
+
+  /* ---- 三维视角交互：拖动旋转 / 滚轮+双指缩放 / 按钮 / 键盘 ---- */
+  function resetCam3(){
+    cam.yaw=0.48; cam.pitch=0.54; cam.userZoom=false;
+    var r=c3.getBoundingClientRect();
+    cam.dist=(r.width/Math.max(r.height,1) < 1.55) ? 650 : 475;
+  }
+  c3.addEventListener("pointerdown", function(e){
+    pointers3[e.pointerId]={ x:e.clientX, y:e.clientY };
+    drag3={ x:e.clientX, y:e.clientY };
+    try { c3.setPointerCapture(e.pointerId); } catch(err){}
+    c3.style.cursor="grabbing";
+  });
+  c3.addEventListener("pointermove", function(e){
+    if (!pointers3[e.pointerId]) return;
+    pointers3[e.pointerId]={ x:e.clientX, y:e.clientY };
+    var ids=Object.keys(pointers3);
+    if (ids.length===2){
+      var a=pointers3[ids[0]], b=pointers3[ids[1]];
+      var d=Math.hypot(a.x-b.x,a.y-b.y);
+      if (pinch3>0 && d>0){
+        cam.dist=clamp(cam.dist*pinch3/d,210,900); cam.userZoom=true;
+      }
+      pinch3=d; drag3=null;
+      return;
+    }
+    if (!drag3) return;
+    cam.yaw += (e.clientX-drag3.x)*0.008;
+    cam.pitch = clamp(cam.pitch+(e.clientY-drag3.y)*0.006, 0.08, 1.35);
+    drag3={ x:e.clientX, y:e.clientY };
+  });
+  ["pointerup","pointercancel"].forEach(function(n){
+    c3.addEventListener(n, function(e){
+      delete pointers3[e.pointerId];
+      if (Object.keys(pointers3).length<2) pinch3=0;
+      if (!Object.keys(pointers3).length){ drag3=null; c3.style.cursor="grab"; }
+    });
+  });
+  c3.addEventListener("wheel", function(e){
+    e.preventDefault();
+    cam.dist=clamp(cam.dist*(e.deltaY>0?1.10:0.91),210,900);
+    cam.userZoom=true;
+  }, { passive:false });
+  c3.addEventListener("dblclick", resetCam3);
+  c3.addEventListener("keydown", function(e){
+    if (e.key==="ArrowLeft"){ cam.yaw-=0.12; e.preventDefault(); }
+    else if (e.key==="ArrowRight"){ cam.yaw+=0.12; e.preventDefault(); }
+    else if (e.key==="ArrowUp"){ cam.pitch=clamp(cam.pitch+0.08,0.08,1.35); e.preventDefault(); }
+    else if (e.key==="ArrowDown"){ cam.pitch=clamp(cam.pitch-0.08,0.08,1.35); e.preventDefault(); }
+    else if (e.key==="+"||e.key==="="){ cam.dist=clamp(cam.dist*0.88,210,900); cam.userZoom=true; }
+    else if (e.key==="-"){ cam.dist=clamp(cam.dist*1.14,210,900); cam.userZoom=true; }
+  });
+  $("btnZoomIn3d").addEventListener("click", function(){
+    cam.dist=clamp(cam.dist*0.85,210,900); cam.userZoom=true; });
+  $("btnZoomOut3d").addEventListener("click", function(){
+    cam.dist=clamp(cam.dist*1.18,210,900); cam.userZoom=true; });
+  $("btnResetCam3d").addEventListener("click", resetCam3);
+  $("baseOffset3d").addEventListener("input", function(e){
+    baseOffset=parseFloat(e.target.value)*D2R;
+    $("baseOffset3dVal").textContent=e.target.value+"°";
+  });
+  ["optS","optC","optSpacing"].forEach(function(id){
+    $(id).addEventListener("input", function(){ previewDirty = true; });
+  });
+  $("view3dSummaryBtn").addEventListener("click", function(){
+    $("stageWrap").scrollIntoView({ behavior:"smooth", block:"center" });
+  });
+  // 供自测/调试读取三维状态（只读）
+  window.__lab3d = { state:function(){ return lab3dState; } };
+
+
+  // 手机：只有按在末端或障碍物附近才拖动，其余位置照常滚动页面
+  function nearHandle(x,y){
+    var r = canvas.getBoundingClientRect(), t = toPx(fk(q).tip), o = toPx(obstacle);
+    return Math.hypot(x-r.left-t.x, y-r.top-t.y) < 55 ||
+           (showObstacle && Math.hypot(x-r.left-o.x, y-r.top-o.y) < 55);
+  }
+  canvas.style.touchAction = "pan-y";
+  canvas.addEventListener("touchstart", function(e){
+    if (nearHandle(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault();
+  }, { passive:false });
+  canvas.addEventListener("touchmove", function(e){ if (dragging) e.preventDefault(); }, { passive:false });
+  canvas.parentNode.addEventListener("pointerdown", function(e){
+    if (e.target===canvas && e.pointerType==="touch" && !nearHandle(e.clientX,e.clientY))
+      e.stopPropagation();
+  }, true);
+
+  updateHeroKpis();
+  draw3d();
+
+  function startDemo(){
+    if (motion && motion.isDemo){ stopMotion("自动演示已停止"); return; }
+    stopMotion();
+    resetObjects();
+    baseOffset = 0; $("baseOffset3d").value = 0; $("baseOffset3dVal").textContent = "0°";
+    gripperOpen = true; heldObj = -1;
+    showObstacle = false; setToggleUI("tglObstacle", false);
+    setPhiLock(false);
+    plannedPath = []; rrtTreePts = []; trail = []; targetPt = null;
+    demoStats = { rrtNodes:0, rrtDirect:false };
+    hideDragHint(); hideSummary();
+    document.querySelector('[data-tab="task"]').click();
+    // Bring the stage into frame so a screen recording captures the whole
+    // run without manual scrolling.
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("view3dCard").scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth", block:"center"
+    });
+
+    var steps = [
+      { type:"joint", q:[90,0,0], label:"① 回到零位：θ = 90° / 0° / 0°，末端在基座正上方" },
+      { type:"fn", ms:650, label:"② 障碍物出现，启用 RRT 智能避障规划",
+        fn:function(){
+          obstacle.x = 55; obstacle.y = 190; obstacle.r = 34;
+          showObstacle = true; setToggleUI("tglObstacle", true);
+        } },
+      { type:"rrt", x:CHALLENGE_PT.x, y:CHALLENGE_PT.y,
+        label:"② RRT 在关节空间采样生长，绕开障碍物到达目标点 P" },
+      { type:"wait", ms:750,
+        label:"② 到达 P 点。顶部状态与右侧面板实时给出可操作度、力矩等数据" },
+      { type:"fn", ms:550,
+        label:"③ 撤除障碍物，锁定爪口朝下（φ = -90°），开始抓取搬运",
+        fn:function(){
+          showObstacle = false; setToggleUI("tglObstacle", false);
+          plannedPath = []; rrtTreePts = [];
+          setPhiLock(true, -90);
+        } }
+    ];
+    // Grasp phase, phi locked at -90 deg (claw mouth straight down) for
+    // every pick and place. Tip heights: approach/lift at y=72, traverse over the bin at y=86
+    // (held centre y=64, finger tips y=53, both clear the 44 cm bin rim);
+    // grasp at y=35 puts the claw centre exactly on the workpiece centre
+    // (y=13); place descends to y=78 (centre y=56, a low release over the
+    // bin mouth), the third piece a little higher onto the stack. All
+    // points keep the wrist joint (tip + 50 cm up) inside L1+L2 reach
+    // because the workpieces (x=-84/-40/4, spaced so the open fingers
+    // clear their neighbours) and bin (centre x=82) were moved in close.
+    var binCx = (BIN.x0 + BIN.x1)/2;
+    var approachQ = solveIKPhi(objects[0].x, 72, -Math.PI/2,
+                               [90*D2R, 60*D2R, 120*D2R]).q;
+    steps.push({ type:"joint",
+      q: approachQ.map(function(v){ return v*R2D; }),
+      label:"③ 工件 " + objects[0].name + "：移到工件上方，爪口朝下" });
+    objects.forEach(function(o, idx){
+      if (idx > 0)
+        steps.push({ type:"cart", x:o.x, y:72,
+          label:"③ 工件 " + o.name + "：移到工件上方，爪口朝下" });
+      steps.push({ type:"cart", x:o.x, y:35, dur:750 });       // vertical descent
+      steps.push({ type:"grip", open:false, ms:550,
+        label:"平行指闭合，抓起工件 " + o.name });
+      steps.push({ type:"cart", x:o.x, y:72, dur:750 });       // vertical lift
+      steps.push({ type:"cart", x:binCx, y:86 });              // traverse, phi held
+      steps.push({ type:"cart", x:binCx, y:idx===2 ? 84 : 78 });
+      steps.push({ type:"grip", open:true, ms:550,
+        label:"工件 " + o.name + " 入箱" });
+      steps.push({ type:"cart", x:binCx, y:86 });
+    });
+    steps.push({ type:"fn", ms:300, fn:function(){ setPhiLock(false); } });
+    steps.push({ type:"cart", x:60, y:170,
+      label:"④ 演示完成：逆运动学、RRT 避障、抓取搬运全部自动执行" });
+    steps.push({ type:"wait", ms:1000,
+      label:"④ 演示完成：逆运动学、RRT 避障、抓取搬运全部自动执行" });
+
+    $("btnDemo").textContent = "■ 停止演示";
+    startMotion(steps, { demo:true,
+      onDone:function(){ showSummary(); } });
+  }
+
+  /* ---------------- interactions ---------------- */
+  var dragging = null; // "arm" | "obstacle"
+  function pointerPos(e){
+    var r = canvas.getBoundingClientRect();
+    return { px:e.clientX-r.left, py:e.clientY-r.top };
+  }
+  function moveArmTo(world){
+    plannedPath = []; rrtTreePts = [];
+    var sol = lockPhi ? solveIKPhi(world.x, world.y, phiTarget, qTarget)
+                      : solveIK(world.x, world.y, qTarget);
+    qTarget = sol.q;
+    targetPt = { x:world.x, y:Math.max(world.y,0), reachable:sol.reachable };
+    $("tx").value = Math.round(world.x);
+    $("ty").value = Math.round(Math.max(world.y,0));
+  }
+  canvas.addEventListener("pointerdown", function(e){
+    hideDragHint(); hideSummary();
+    canvas.setPointerCapture(e.pointerId);
+    var p = pointerPos(e), w = toWorld(p.px, p.py);
+    if (showObstacle && Math.hypot(w.x-obstacle.x, w.y-obstacle.y) < obstacle.r + 8){
+      dragging = "obstacle";
+    } else {
+      dragging = "arm";
+      if (playback) stopPlayback(); stopMotion();
+      moveArmTo(w);
+    }
+    e.preventDefault();
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if (!dragging) return;
+    var p = pointerPos(e), w = toWorld(p.px, p.py);
+    if (dragging === "obstacle"){
+      obstacle.x = clamp(w.x, -220, 220);
+      obstacle.y = clamp(w.y, obstacle.r*0.4, 250);
+    } else {
+      moveArmTo(w);
+    }
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    canvas.addEventListener(ev, function(){ dragging = null; });
+  });
+
+  // sliders
+  for (var si=0; si<3; si++){
+    (function(i){
+      $("q"+(i+1)).addEventListener("input", function(e){
+        if (playback) stopPlayback(); stopMotion();
+        q[i] = qTarget[i] = parseFloat(e.target.value)*D2R;
+        targetPt = null;
+      });
+      $("L"+(i+1)).addEventListener("input", function(e){
+        L[i] = parseFloat(e.target.value);
+        workspacePts = null;
+        resize(); // refit the view to the new arm length
+      });
+    })(si);
+  }
+
+  var POSES = {
+    home:[90,-0,-0], reach:[12,18,-14], fold:[95,-125,95], up:[88,4,-4]
+  };
+  document.querySelectorAll("[data-pose]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (playback) stopPlayback(); stopMotion();
+      qTarget = POSES[btn.getAttribute("data-pose")].map(function(v){ return v*D2R; });
+      targetPt = null;
+    });
+  });
+  $("btnHome").addEventListener("click", function(){
+    if (playback) stopPlayback(); stopMotion();
+    qTarget = [Math.PI/2, 0, 0]; targetPt = null;
+  });
+  $("btnGo").addEventListener("click", function(){
+    var x = parseFloat($("tx").value), y = parseFloat($("ty").value);
+    if (isNaN(x) || isNaN(y)){ toast("请输入目标点坐标"); return; }
+    if (playback) stopPlayback(); stopMotion();
+    moveArmTo({x:x, y:y});
+    if (targetPt && !targetPt.reachable) toast("目标超出可达范围，末端停在边界上");
+  });
+
+  // toggles
+  function bindToggle(id, fn){
+    $(id).addEventListener("change", function(e){
+      e.target.closest(".toggle").classList.toggle("on", e.target.checked);
+      fn(e.target.checked);
+    });
+  }
+  bindToggle("tglGrid", function(v){ showGrid = v; });
+  bindToggle("tglTrail", function(v){ showTrail = v; if (!v) trail = []; });
+  bindToggle("tglWorkspace", function(v){ showWorkspace = v; });
+  bindToggle("tglObstacle", function(v){
+    showObstacle = v;
+    if (v) toast("障碍物已出现，可直接拖动它；到达 P 点且不碰撞可完成挑战 2");
+  });
+  bindToggle("tglTarget", function(v){ showTarget = v; });
+  bindToggle("tglEllipse", function(v){ showEllipse = v; });
+  bindToggle("tglPhi", function(v){
+    lockPhi = v;
+    if (v){
+      phiTarget = clamp(wrapPi(fk(q).phi), -120*D2R, 120*D2R);
+      $("phiLock").value = Math.round(phiTarget*R2D);
+      $("phiLockv").textContent = Math.round(phiTarget*R2D) + "°";
+      toast("姿态锁定已打开：拖动时末端姿态 φ 保持不变");
+    }
+  });
+  $("phiLock").addEventListener("input", function(e){
+    phiTarget = parseFloat(e.target.value)*D2R;
+    $("phiLockv").textContent = e.target.value + "°";
+    if (lockPhi) moveArmTo(targetPt || fk(qTarget).tip);
+  });
+  $("btnDemo").addEventListener("click", startDemo);
+  $("btnSummaryTry").addEventListener("click", hideSummary);
+  $("btnSummaryReplay").addEventListener("click", function(){
+    hideSummary();
+    startDemo();
+  });
+  $("btnPlanP").addEventListener("click", function(){
+    planAndGo(CHALLENGE_PT.x, CHALLENGE_PT.y);
+  });
+  $("btnPlanXY").addEventListener("click", function(){
+    var x = parseFloat($("tx").value), y = parseFloat($("ty").value);
+    if (isNaN(x) || isNaN(y)){ toast("请输入目标点坐标"); return; }
+    planAndGo(x, y);
+  });
+  $("btnPresetProg").addEventListener("click", function(){
+    var pts = [[-140,80],[-60,160],[60,180],[150,90],[40,60]];
+    var seed = qTarget.slice();
+    waypoints = pts.map(function(pt){
+      var sol = solveIK(pt[0], pt[1], seed);
+      seed = sol.q;
+      var tip = fk(sol.q).tip;
+      return { x:tip.x, y:tip.y, q:sol.q.slice() };
+    });
+    renderWaypoints();
+    toast("示例示教程序已载入，点「回放轨迹」运行");
+  });
+  $("btnPng").addEventListener("click", function(){
+    draw();
+    if (!canvas.toBlob){ toast("当前浏览器不支持导出图片"); return; }
+    canvas.toBlob(function(blob){
+      if (!blob){ toast("导出失败"); return; }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "robot-arm-stage.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      toast("舞台截图 PNG 已保存");
+    }, "image/png");
+  });
+
+  // gripper
+  $("btnGrip").addEventListener("click", function(){ stopMotion(); toggleGripper(); });
+  document.addEventListener("keydown", function(e){
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === "g" || e.key === "G"){
+      stopMotion(); toggleGripper();
+    } else if (e.key.indexOf("Arrow") === 0){
+      e.preventDefault();
+      stopMotion();
+      if (playback) stopPlayback();
+      var base = targetPt || fk(qTarget).tip;
+      var step = e.shiftKey ? 2 : 8;
+      var nx = base.x, ny = base.y;
+      if (e.key === "ArrowLeft") nx -= step;
+      if (e.key === "ArrowRight") nx += step;
+      if (e.key === "ArrowUp") ny += step;
+      if (e.key === "ArrowDown") ny -= step;
+      moveArmTo({ x:nx, y:Math.max(ny, 0) });
+    } else if (e.key === "h" || e.key === "H"){
+      stopMotion();
+      if (playback) stopPlayback();
+      qTarget = [Math.PI/2, 0, 0]; targetPt = null;
+    }
+  });
+
+  // waypoints
+  function addWaypoint(){
+    var tip = fk(qTarget).tip;
+    waypoints.push({ x:tip.x, y:tip.y, q:qTarget.slice() });
+    renderWaypoints();
+    toast("已记录航点 " + waypoints.length + "（" + tip.x.toFixed(0) + ", " + tip.y.toFixed(0) + "）");
+  }
+  $("btnAddWp").addEventListener("click", addWaypoint);
+  $("btnAddWpStage").addEventListener("click", addWaypoint);
+  $("btnClearWp").addEventListener("click", function(){ waypoints = []; renderWaypoints(); });
+  $("btnPlay").addEventListener("click", startPlayback);
+  $("btnStop").addEventListener("click", function(){ stopPlayback("已停止回放"); });
+  $("speed").addEventListener("input", function(e){
+    $("speedv").textContent = parseFloat(e.target.value).toFixed(1) + "×";
+  });
+  $("btnResetTask").addEventListener("click", function(){
+    stopMotion();
+    resetObjects(); toast("工件已重置");
+  });
+
+  // tabs
+  document.querySelectorAll(".tabs button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tabs button").forEach(function(b){ b.setAttribute("aria-selected","false"); });
+      btn.setAttribute("aria-selected","true");
+      document.querySelectorAll(".tabpane").forEach(function(p){ p.classList.remove("active"); });
+      $("pane-" + btn.getAttribute("data-tab")).classList.add("active");
+      if (btn.getAttribute("data-tab") === "data") drawChart();
+    });
+  });
+
+  // export
+  function exportCSV(){
+    if (!history.length){ toast("还没有轨迹数据，先拖动机械臂"); return; }
+    var lines = ["t_s,x_cm,y_cm,theta1_deg,theta2_deg,theta3_deg"];
+    history.forEach(function(h){
+      lines.push([h.t.toFixed(2), h.x.toFixed(1), h.y.toFixed(1),
+                  h.q1.toFixed(2), h.q2.toFixed(2), h.q3.toFixed(2)].join(","));
+    });
+    var blob = new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "robot-arm-trajectory.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast("轨迹 CSV 已导出（" + history.length + " 个采样点）");
+  }
+  $("btnCsv2").addEventListener("click", exportCSV);
+  $("btnCopy").addEventListener("click", function(){
+    var f = fk(q);
+    var obj = {
+      linkLengths_cm: L.slice(),
+      jointAngles_deg: q.map(function(v){ return +(wrapPi(v)*R2D).toFixed(2); }),
+      endEffector_cm: { x:+f.tip.x.toFixed(1), y:+f.tip.y.toFixed(1) },
+      orientation_deg: +(wrapPi(f.phi)*R2D).toFixed(1),
+      manipulability: +manipulability(q).toFixed(4),
+      gravityTorque_Nm: gravityTorques(q).map(function(v){ return +v.toFixed(2); })
+    };
+    var text = JSON.stringify(obj, null, 2);
+    function done(){ toast("位形 JSON 已复制"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ toast("复制失败，请手动记录数据"); }
+      ta.remove();
+    }
+  });
+
+  /* ---------------- init ---------------- */
+  resetObjects();
+  renderWaypoints();
+  var tip0 = fk(q).tip;
+  $("tx").value = Math.round(tip0.x);
+  $("ty").value = Math.round(tip0.y);
+  resize();
+  syncUI();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe($("stageWrap"));
+  window.addEventListener("resize", resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+<footer style="text-align:center;font-size:12px;opacity:.7;padding:16px">湖北大学知行学院 · 机器人工程 2025 级 · 何骏豪　|　二维计算 + 真三维可视化验证，不替代正式三维仿真校核与现场验证</footer>
+</body>
+</html>
